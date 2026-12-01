@@ -16,10 +16,16 @@
   },
   // MUST stay true. Declaring `routes` flips workers_dev to false on the next
   // deploy unless it is set explicitly, which kills the *.workers.dev URL.
-  // No `routes` yet on purpose: verify on workers.dev first, then declare
-  // libra.adhdesigns.dev (custom_domain) once the Vercel CNAME is gone.
-  // `wrangler deploy` overwrites remote config, so every route must live here.
   "workers_dev": true,
+  // Same hostname as on Vercel, so the claude.ai MCP connector URL and Clerk's
+  // allowed origins keep working. `wrangler deploy` overwrites remote config,
+  // so every route must be declared here.
+  "routes": [
+    {
+      "pattern": "libra.adhdesigns.dev",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true
   }
