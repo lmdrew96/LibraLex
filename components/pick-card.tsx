@@ -34,6 +34,8 @@ export function PickCard({ pick, onHide }: { pick: Pick; onHide?: (hidden: boole
       toast.success(
         addResultMessage(result, `Added “${pick.title}” to your ${ownership === "owned" ? "shelf" : "wishlist"}.`),
       )
+      // It's on the shelf now, so it's no longer a pick: drop it from the list.
+      onHide?.(true)
     } catch {
       toast.error("Couldn't add that book.")
     } finally {

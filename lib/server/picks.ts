@@ -245,10 +245,14 @@ export const getPicks = async (userId: string) => {
   if (!row) return null
   const stale = row.staleSince != null
   if (stale && !isGenerating(row)) await afterResponse(regenerate(userId))
-  const blocked = new Set(await dismissedKeysFor(userId))
+  const [dismissed, books] = await Promise.all([dismissedKeysFor(userId), allBooksFor(userId)])
+  const blocked = new Set(dismissed)
+  const onShelf = keySetOf(books)
   return {
-    // Hide a just-dismissed pick right away, without regenerating.
-    picks: fromJson<Pick[]>(row.picks, []).filter((p) => !bookKeys(p).some((k) => blocked.has(k))),
+    // Hide a just-dismissed or just-added pick right away, without regenerating.
+    picks: fromJson<Pick[]>(row.picks, []).filter(
+      (p) => !bookKeys(p).some((k) => blocked.has(k) || onShelf.has(k)) && !books.some((b) => sameBook(b, p)),
+    ),
     readNext: fromJson<ReadNext | null>(row.readNext, null),
     generatedAt: row.generatedAt,
     generating: isGenerating(row) || stale,
