@@ -52,6 +52,13 @@
   --font-body: var(--font-timeburner), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "Fira Code", monospace;
 
+  /* Body sizes, one px up from Tailwind's defaults (12/14/16): TimeBurner runs
+     small and light, and most copy is text-sm. Line heights keep Tailwind's
+     ratios. Headings (lg and up, Ambery Garden) are unchanged. */
+  --text-xs: 0.8125rem; /* 13px */
+  --text-sm: 0.9375rem; /* 15px */
+  --text-base: 1.0625rem; /* 17px */
+
   /* Radii */
   --radius-sm: 8px;
   --radius-md: 16px;
@@ -100,7 +107,7 @@ body {
   background-color: var(--color-surface);
   color: var(--color-ink);
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: var(--text-base);
   line-height: 1.56;
   -webkit-font-smoothing: antialiased;
 }
