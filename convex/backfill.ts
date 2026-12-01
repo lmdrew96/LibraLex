@@ -2,17 +2,17 @@ import { internalAction, internalMutation, internalQuery } from "./_generated/se
 import { internal } from "./_generated/api"
 import { v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
-import { enrichBook } from "./enrich"
+import { enrichBook } from "../lib/core/enrich"
 import {
   fetchCoverByTitle,
   fetchTitleMatchWith,
   fetchVolumeByIsbn,
   isSameBook,
   type GoogleVolume,
-} from "./googleBooks"
+} from "../lib/core/googleBooks"
 import { embedBookWithRetry } from "./embed"
 import { hasEmbedding, saveEmbedding } from "./bookEmbeddings"
-import { bookKey } from "./bookIdentity"
+import { bookKey } from "../lib/core/bookIdentity"
 
 // One-off (re-runnable) enrich + normalize backfill for the existing shelf.
 // INTERNAL — not client-exposed; run from the CLI against whichever deployment

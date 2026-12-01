@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import type { BookInfo } from "@/lib/types"
-import { fetchVolumeByIsbn, fetchVolumesByQuery } from "@/convex/googleBooks"
+import { fetchVolumeByIsbn, fetchVolumesByQuery } from "@/lib/core/googleBooks"
 
 // On-demand book enrichment: summary + subjects, from Google Books. Result is
 // stable reference data (same for every user), so we cache it hard and never

@@ -8,7 +8,8 @@ import { db } from "./db"
 // A spent token stays spent even when the caller's request then fails — a wrong
 // friend-code guess must cost a token, or guessing would be free.
 
-const HOUR = 60 * 60 * 1000
+const MINUTE = 60 * 1000
+const HOUR = 60 * MINUTE
 
 const LIMITS = {
   // Friend-code resolution (share-link lookup + "send request" by code), per user.
@@ -17,9 +18,11 @@ const LIMITS = {
   // regeneration after finishing/rating a book isn't counted.
   picksRefresh: { rate: 10, period: HOUR, capacity: 3 },
   askForBook: { rate: 20, period: HOUR, capacity: 5 },
-  // Auth, per client IP (hashed).
-  signIn: { rate: 20, period: HOUR, capacity: 10 },
-  signUp: { rate: 5, period: HOUR, capacity: 5 },
+  // Auth (Kindling's windows): sign-in per IP and per address, so one account
+  // can't be ground down from many IPs; sign-up per IP. Keys are hashed.
+  signInIp: { rate: 20, period: 15 * MINUTE, capacity: 20 },
+  signInEmail: { rate: 8, period: 15 * MINUTE, capacity: 8 },
+  signUp: { rate: 5, period: 15 * MINUTE, capacity: 5 },
 } as const
 
 export type LimitName = keyof typeof LIMITS
@@ -57,5 +60,14 @@ export const limit = async (name: LimitName, key: string): Promise<{ ok: boolean
   } catch (err) {
     console.error(`rate limit ${name} failed open`, err)
     return { ok: true }
+  }
+}
+
+/** Refill a bucket (a successful sign-in clears that address's failures). Best effort. */
+export const resetLimit = async (name: LimitName, key: string): Promise<void> => {
+  try {
+    await (await db()).prepare("DELETE FROM rateLimits WHERE bucket = ?").bind(`${name}:${await hashed(key)}`).run()
+  } catch {
+    /* best effort */
   }
 }

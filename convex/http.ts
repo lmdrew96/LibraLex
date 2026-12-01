@@ -1,9 +1,9 @@
 import { httpRouter } from "convex/server"
-import { bookKeys, inKeySet } from "./bookIdentity"
+import { bookKeys, inKeySet } from "../lib/core/bookIdentity"
 import { httpAction } from "./_generated/server"
 import { internal } from "./_generated/api"
 import type { ActionCtx } from "./_generated/server"
-import { fetchVolumesByQuery, type GoogleVolume } from "./googleBooks"
+import { fetchVolumesByQuery, type GoogleVolume } from "../lib/core/googleBooks"
 
 /**
  * LibraLex's MCP door — lets Claude siblings (Coru on claude.ai, Cody in the CLI,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isSameBook, pickTitleMatch } from "@/convex/googleBooks"
+import { isSameBook, pickTitleMatch } from "@/lib/core/googleBooks"
 
 const vol = (title: string, thumbnail?: string) => ({ title, thumbnail })
 

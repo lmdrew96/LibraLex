@@ -2,11 +2,11 @@ import { action, mutation, query } from "./_generated/server"
 import { v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
-import { normalizeAuthors } from "./normalize"
+import { normalizeAuthors } from "../lib/core/normalize"
 import { addOrMoveBook, assertValidBookEdit, readStatusStamps, rollTasteOnStart, type AddResult } from "./shelfAdd"
 import { internal } from "./_generated/api"
 import { deleteEmbedding } from "./bookEmbeddings"
-import type { CatalogCorrection } from "./catalogCorrection"
+import type { CatalogCorrection } from "../lib/core/catalogCorrection"
 import { markPicksStale } from "./picks"
 
 // Cached enrichment fields shared by addBook + the re-fetch action. Optional —

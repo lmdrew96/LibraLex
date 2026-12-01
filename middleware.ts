@@ -1,51 +1,41 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server"
-import { NextResponse } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
 
-// Everything is private except the auth pages, the MCP proxy, and the generated
-// brand assets. Unauthenticated visitors are sent to /login explicitly — we mount
-// Clerk's <SignIn> there (not Clerk's default /sign-in), so we redirect by hand
-// rather than relying on auth.protect()'s default sign-in resolution (which 404s
-// when no signInUrl is configured). `/mcp/*` is public because it's rewritten to
-// the Convex MCP door, which does its own per-token auth; the caller (Claude) has
-// no Clerk session, so Clerk-gating it would bounce every request to /login.
+// Page gate for hand-rolled auth (replaces clerkMiddleware). A visitor without a
+// session cookie is sent to /login, keeping where they were headed (e.g. an
+// /add/<code> share link) in ?redirect_url. This only checks that the cookie is
+// present — the real check (session row in D1, not expired) happens in every API
+// route via lib/server/auth.requestUserId, which answers 401 for a stale cookie.
 //
-// The icon/OG routes (app/icon.tsx, apple-icon.tsx, opengraph-image.tsx, and the
-// icon-192/512 manifest route handlers) are EXTENSIONLESS, so the asset-extension
-// exclusion in `config.matcher` below doesn't catch them. They must be public or a
-// logged-out browser's favicon and — critically — social crawlers fetching the OG
-// card would be redirected to /login (no card, no icon).
-const isPublicRoute = createRouteMatcher([
-  "/login(.*)",
-  "/signup(.*)",
-  "/mcp(.*)",
-  "/icon(.*)", // /icon, /icon-192, /icon-512
-  "/apple-icon(.*)",
-  "/opengraph-image(.*)",
-  // Catalog discovery (popular books by subject from Google Books) is user-agnostic
-  // and carries zero user data, so it's public — which lets Clerk skip it (no session
-  // cookie set on the response) so Vercel's CDN can edge-cache it. Auth-gating it would
-  // both bounce the cache and force a live Google call on every render.
-  "/api/discover(.*)",
-])
+// Public: the auth pages, the API (each route authenticates itself), the MCP door
+// (per-token auth; Claude has no cookie), and the extensionless icon/OG routes,
+// which a logged-out browser and social crawlers must be able to fetch.
 
-export default clerkMiddleware(async (auth, req) => {
-  if (!isPublicRoute(req)) {
-    const { userId } = await auth()
-    if (!userId) {
-      // Preserve the intended destination (e.g. an /add/<code> share link) so
-      // Clerk's <SignIn> returns the visitor there after auth. redirect_url takes
-      // precedence over the fallback redirect set on <ClerkProvider>.
-      const loginUrl = new URL("/login", req.url)
-      const dest = req.nextUrl.pathname + req.nextUrl.search
-      if (dest && dest !== "/") loginUrl.searchParams.set("redirect_url", dest)
-      return NextResponse.redirect(loginUrl)
-    }
-  }
-})
+const SESSION_COOKIE = "libralex_session" // lib/server/auth.ts SESSION_COOKIE
+
+const PUBLIC_PREFIXES = [
+  "/login",
+  "/signup",
+  "/set-password",
+  "/api/",
+  "/mcp/",
+  "/icon", // /icon, /icon-192, /icon-512
+  "/apple-icon",
+  "/opengraph-image",
+]
+
+export function middleware(req: NextRequest): NextResponse | undefined {
+  const { pathname, search } = req.nextUrl
+  if (PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) return undefined
+  if (req.cookies.get(SESSION_COOKIE)?.value) return undefined
+
+  const loginUrl = new URL("/login", req.url)
+  const dest = pathname + search
+  if (dest && dest !== "/") loginUrl.searchParams.set("redirect_url", dest)
+  return NextResponse.redirect(loginUrl)
+}
 
 export const config = {
   matcher: [
     "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
   ],
 }

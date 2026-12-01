@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { catalogCorrection } from "@/convex/catalogCorrection"
+import { catalogCorrection } from "@/lib/core/catalogCorrection"
 
 describe("catalogCorrection", () => {
   it("offers a fuller author name (Genome: Ridley → Matt Ridley)", () => {

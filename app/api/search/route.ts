@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import type { BookSearchResult } from "@/lib/types"
-import { fetchVolumesByQuery, type GoogleVolume } from "@/convex/googleBooks"
-import { fetchOpenLibraryByIsbn, searchOpenLibrary } from "@/convex/openLibrary"
+import { fetchVolumesByQuery, type GoogleVolume } from "@/lib/core/googleBooks"
+import { fetchOpenLibraryByIsbn, searchOpenLibrary } from "@/lib/core/openLibrary"
 
 // Server-side book search — Google Books for search, author catalog, and
 // ISBN/barcode lookup; Open Library (convex/openLibrary.ts) backs up the

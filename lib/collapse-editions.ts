@@ -1,4 +1,4 @@
-import { groupSameBooks } from "@/convex/bookIdentity"
+import { groupSameBooks } from "@/lib/core/bookIdentity"
 
 // Shared edition-collapse: dedupe a list of book-like records down to one entry per
 // book, so large-print / audio editions of the same book don't render as separate

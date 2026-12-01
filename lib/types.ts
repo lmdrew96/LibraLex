@@ -31,7 +31,7 @@ export type BookSearchResult = {
  *  enrichment (`description`, `categories`, `subjects`) the enrich-once pipeline
  *  (`convex/enrich.ts`, run server-side by `convex/shelfAdd.ts`) writes to Convex so the detail view renders
  *  with no external calls. Defined in the engine, re-exported here for the UI. */
-export type { EnrichedBook } from "@/convex/enrich"
+export type { EnrichedBook } from "@/lib/core/enrich"
 
 export const OWNERSHIP_LABELS: Record<StoredOwnership, string> = {
   owned: "Owned",
