@@ -1,9 +1,11 @@
 "use client"
 
 import Link from "next/link"
+import { useState } from "react"
 import { useApi, useRpc } from "@/lib/api"
 import { toast } from "sonner"
-import { Check, Heart, Trash2 } from "lucide-react"
+import { Check, Copy, Heart, Link2, Link2Off, Loader2, Trash2 } from "lucide-react"
+import { userMessage } from "@/lib/errors"
 import type { BookWithCover } from "@/lib/types"
 import { groupEditions } from "@/lib/collapse-editions"
 import { AddBookDialog } from "@/components/add-book-dialog"
@@ -25,7 +27,10 @@ export function WishlistView() {
 
   return (
     <>
-      <p className="mb-5 text-teal">Books you want — one tap away from your shelf.</p>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-teal">Books you want — one tap away from your shelf.</p>
+        <ShareWishlist />
+      </div>
 
       {groups === undefined ? (
         <BookGridSkeleton count={6} />
@@ -46,6 +51,91 @@ export function WishlistView() {
         </ul>
       )}
     </>
+  )
+}
+
+// The public link (/w/<token>, components/shared-wishlist.tsx): anyone with it can
+// see this wishlist and claim gifts without an account. Claims never show here.
+function ShareWishlist() {
+  const token = useApi("wishlistShare.getToken", {})
+  const generate = useRpc("wishlistShare.generateToken")
+  const revoke = useRpc("wishlistShare.revokeToken")
+  const { confirm, confirmDialog } = useConfirm()
+  const [busy, setBusy] = useState(false)
+
+  const shareUrl = (t: string): string => `${window.location.origin}/w/${t}`
+
+  const copy = async (t: string) => {
+    try {
+      await navigator.clipboard.writeText(shareUrl(t))
+      toast.success("Wishlist link copied.")
+    } catch {
+      toast.error("Couldn't copy the link. Try again.")
+    }
+  }
+
+  const onCreate = async () => {
+    setBusy(true)
+    try {
+      const t = await generate({})
+      // Safari may refuse a clipboard write this long after the tap; the Copy
+      // button that appears next works either way.
+      try {
+        await navigator.clipboard.writeText(shareUrl(t))
+        toast.success("Your wishlist link is copied — send it to anyone.")
+      } catch {
+        toast.success("Your wishlist link is ready — tap “Copy share link”.")
+      }
+    } catch (e) {
+      toast.error(userMessage(e, "Couldn't create a link."))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const onStop = async () => {
+    if (
+      !(await confirm({
+        title: "Stop sharing your wishlist?",
+        message: "The link stops working for everyone who has it. Sharing again makes a new link.",
+        confirmLabel: "Stop sharing",
+        destructive: true,
+      }))
+    )
+      return
+    setBusy(true)
+    try {
+      await revoke({})
+      toast.success("Your wishlist isn't shared anymore.")
+    } catch {
+      toast.error("Couldn't turn off the link. Try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (token === undefined) return null
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {token === null ? (
+        <Button size="sm" variant="outline" disabled={busy} onClick={onCreate}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
+          Share wishlist
+        </Button>
+      ) : (
+        <>
+          <Button size="sm" variant="outline" onClick={() => copy(token)}>
+            <Copy className="h-4 w-4" />
+            Copy share link
+          </Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={onStop} aria-label="Stop sharing wishlist">
+            <Link2Off className="h-4 w-4" />
+            Stop sharing
+          </Button>
+        </>
+      )}
+      {confirmDialog}
+    </div>
   )
 }
 

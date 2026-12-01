@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server"
 // route via lib/server/auth.requestUserId, which answers 401 for a stale cookie.
 //
 // Public: the auth pages, the API (each route authenticates itself), the MCP door
-// (per-token auth; Claude has no cookie), and the extensionless icon/OG routes,
+// (per-token auth; Claude has no cookie), shared wishlists (/w/<token>), and the extensionless icon/OG routes,
 // which a logged-out browser and social crawlers must be able to fetch.
 
 const SESSION_COOKIE = "libralex_session" // lib/server/auth.ts SESSION_COOKIE
@@ -18,6 +18,7 @@ const PUBLIC_PREFIXES = [
   "/set-password",
   "/api/",
   "/mcp/",
+  "/w/", // public wishlist share links (token-gated, no account needed)
   "/icon", // /icon, /icon-192, /icon-512
   "/apple-icon",
   "/opengraph-image",

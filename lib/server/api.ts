@@ -4,6 +4,7 @@ import * as books from "./books"
 import { afterResponse } from "./db"
 import * as picks from "./picks"
 import * as social from "./social"
+import * as wishlistShare from "./wishlist-share"
 
 // Every function the client can call through /api/rpc/<name>, with the same
 // names the Convex API had (books.listBooks, picks.getPicks, …) so the client
@@ -90,6 +91,11 @@ export const API = {
   "mcpAuth.getMyMcpToken": fn(none, (u) => social.getMyMcpToken(u)),
   "mcpAuth.generateMcpToken": fn(none, (u) => social.generateMcpToken(u)),
   "mcpAuth.revokeMcpToken": fn(none, (u) => social.revokeMcpToken(u)),
+
+  // ── Public wishlist link (the /w/<token> page itself is public) ──
+  "wishlistShare.getToken": fn(none, (u) => wishlistShare.getShareToken(u)),
+  "wishlistShare.generateToken": fn(none, (u) => wishlistShare.generateShareToken(u)),
+  "wishlistShare.revokeToken": fn(none, (u) => wishlistShare.revokeShareToken(u)),
 
   // ── friends ──
   "friends.getFriends": fn(none, (u) => social.getFriends(u)),

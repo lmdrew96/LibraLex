@@ -18,6 +18,8 @@ const LIMITS = {
   // regeneration after finishing/rating a book isn't counted.
   picksRefresh: { rate: 10, period: HOUR, capacity: 3 },
   askForBook: { rate: 20, period: HOUR, capacity: 5 },
+  // Gift claims/undos on a public wishlist link, per IP (no account to key on).
+  wishlistClaim: { rate: 30, period: HOUR, capacity: 10 },
   // Auth (Kindling's windows): sign-in per IP and per address, so one account
   // can't be ground down from many IPs; sign-up per IP. Keys are hashed.
   signInIp: { rate: 20, period: 15 * MINUTE, capacity: 20 },
