@@ -5,7 +5,6 @@ import { Search } from "lucide-react"
 import { useBookSearch } from "@/lib/use-book-search"
 import { AppShell } from "@/components/app-shell"
 import { BookResultList } from "@/components/book-result-list"
-import { GenreBrowse } from "@/components/genre-browse"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function SearchPage() {
@@ -18,9 +17,9 @@ export default function SearchPage() {
       <div className="mb-6">
         <h1 className="text-3xl font-semibold">Search</h1>
         <p className="mt-1 text-teal">
-          Look up a specific book by title or author to read its summary — or browse popular books by genre
-          below. Want ideas instead?{" "}
-          <Link href="/recs" className="font-medium text-ink underline underline-offset-4 hover:text-teal">
+          Look up a specific book by title, author or ISBN (or scan its barcode from Add book). Want ideas
+          instead?{" "}
+          <Link href="/recs#ask" className="font-medium text-ink underline underline-offset-4 hover:text-teal">
             Ask for a book
           </Link>{" "}
           by describing a mood.
@@ -79,9 +78,6 @@ export default function SearchPage() {
           No matches found. Try a different title or author — some indie and very new books may not be in the catalog yet.
         </p>
       )}
-
-      {/* Resting state (nothing typed): browse popular books by genre. */}
-      {!typed && !searching && <GenreBrowse />}
     </AppShell>
   )
 }

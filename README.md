@@ -7,7 +7,8 @@ Production target: **libra.adhdesigns.dev** · ChaosPatch slug: `chaosshelf`
 ## Stack
 
 - **Next.js 16** (App Router, Turbopack) · React 19 · TypeScript strict
-- **Convex** — realtime DB + serverless functions (`books` + `users`/`friendships`/`recommendations`/`dismissedBooks`)
+- **Convex** — realtime DB + serverless functions (`books` + `users`/`friendships`/`recommendations`/`recPicks`/`dismissedBooks`)
+- **Claude** (Haiku 5.5, via `@anthropic-ai/sdk` in Convex) — book recommendations; model set once in `convex/claude.ts`
 - **Clerk** — auth (shared ADHDesigns instance)
 - **Tailwind v4** + ADHDesigns brand theme
 - Open Library (primary) + Google Books (cover fallback) for search/autofill
@@ -17,46 +18,44 @@ Production target: **libra.adhdesigns.dev** · ChaosPatch slug: `chaosshelf`
 ```
 app/
   page.tsx                Shelf (home) — owned books, status filter, sort, "Read next" card
-  search/page.tsx         Search the catalog + browse popular books by favorite genre
+  search/page.tsx         Search the catalog by title, author or ISBN
   history/page.tsx        Reading / Read tabs across every shelf (your nightstand + log)
   wishlist/page.tsx       Wishlist — one-tap "I got this" → owned
-  recs/page.tsx           Recommendations — for-you · friends' shelves · catalog discovery + friend-sent inbox
+  recs/page.tsx           Recommendations — Picked for you (Claude) · Ask for a book · friend-sent inbox
   friends/page.tsx        Friends — codes, requests; friends/[friendId] views a friend's shelf
   author/[name]/page.tsx  An author's catalog (popular-first)
   book/[id]/page.tsx      Detail + edit (autosave: status, rating, finish date, review, ownership, cover, delete)
   add/[code]/page.tsx     Friend-code deep link (add-by-shared-link)
-  settings/page.tsx       Theme · favorite genres · MCP connection link · reading-history maintenance
+  settings/page.tsx       Theme · friend visibility · MCP connection link · reading-history maintenance
   login, signup           Clerk auth pages
   api/search/route.ts     Server-side Open Library + Google Books search (+ author lookup)
   api/book-info/route.ts  On-demand enrichment for the detail view (cache-miss fallback)
   api/enrich/route.ts     Re-run the enrich pipeline for one book ("Re-fetch metadata")
-  api/discover/route.ts   Catalog discovery feed (taste-subject expansion)
   icon · apple-icon · opengraph-image · manifest   Generated brand assets (next/og)
   error · not-found · global-error                  Branded error boundaries
 convex/
-  schema.ts             books + users + friendships + recommendations + dismissedBooks (+ indexes)
+  schema.ts             books + users + friendships + recommendations + recPicks + dismissedBooks (+ indexes)
   books.ts              queries (list/get) + mutations (CRUD, cover upload, community rating)
   friends.ts            friend requests, accept/decline, remove; the areFriends gate
   shelf.ts              getFriendShelf — a friend's shelf, minus any shelves they keep private
   recs.ts               friend-sent recommendation inbox (send / add-to-shelf / dismiss)
-  discover.ts           friend-candidate pool + "not interested" dismissals + shared rec helpers
+  picks.ts              the one rec path: Claude reads the shelf → verified picks (cached), Ask for a book, read next, MCP recommend_books, "not interested"
+  claude.ts             CLAUDE_MODEL + client (needs ANTHROPIC_API_KEY on the Convex deployment)
   mcpData.ts            internal data layer for the MCP door (compact, chat-friendly shapes)
   http.ts               the MCP server — hand-rolled JSON-RPC 2.0, per-user token auth (14 tools)
   mcpAuth.ts            mint / resolve / revoke the per-user MCP token
   enrich.ts · normalize.ts · backfill.ts   enrich-once pipeline + monotonic data cleanup
-  users.ts              profile sync (display name, friend code, timezone, favorite genres)
+  users.ts              profile sync (display name, friend code, timezone, shelf visibility)
   util.ts               shared auth helpers + text length caps
   auth.config.ts        Clerk JWT validation (CLERK_JWT_ISSUER_DOMAIN)
 components/
   book-cover.tsx        renders covers by Open Library coverId (rate-limit-free) → fallback → placeholder
   add-book-dialog.tsx   search → ownership picker → save (with manual-entry escape hatch + barcode scan)
   app-shell.tsx         header + nav (friends / recs badges), profile sync
-  discover-picks · friend-picks · recommended-for-you · read-next · more-like-this · genre-browse
+  picked-for-you · pick-card · ask-for-a-book · read-next · friends-with-book · markdown
   book-card · book-grid · empty-state · ui/* (button, dialog, skeleton, confirm-dialog)
 lib/
   dates.ts              <input type="date"> bridges on LOCAL day boundaries (no UTC off-by-one)
-  recommend.ts          content-based recommender engine (TF-IDF + cosine, pure, no LLM)
-  genres.ts             curated genre list → Open Library subjects
   enrich-on-add.ts · book-key.ts · types.ts · utils.ts · use-*.ts hooks
 ```
 
@@ -76,6 +75,7 @@ The Convex deployment also needs the Clerk issuer set:
 
 ```bash
 npx convex env set CLERK_JWT_ISSUER_DOMAIN https://enhanced-shad-4.clerk.accounts.dev
+npx convex env set ANTHROPIC_API_KEY <key>   # recommendations; Convex does not read .env.local
 ```
 
 ### Cover search

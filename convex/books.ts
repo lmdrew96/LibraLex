@@ -7,6 +7,7 @@ import { addOrMoveBook, assertValidBookEdit, readStatusStamps, rollTasteOnStart,
 import { internal } from "./_generated/api"
 import { deleteEmbedding } from "./bookEmbeddings"
 import type { CatalogCorrection } from "./catalogCorrection"
+import { markPicksStale } from "./picks"
 
 // Cached enrichment fields shared by addBook + the re-fetch action. Optional —
 // produced by the enrich-once pipeline (lib/enrich.ts), stored so reads need no
@@ -222,6 +223,10 @@ export const updateBook = mutation({
 
     // A book newly finished/started feeds the taste vector.
     if (patch.readStatus) await rollTasteOnStart(ctx, book, patch.readStatus)
+    // Finishing or rating a book changes what Claude would recommend.
+    const finished = patch.readStatus === "read" && book.readStatus !== "read"
+    const rated = rating !== undefined && (rating ?? undefined) !== book.rating
+    if (finished || rated) await markPicksStale(ctx, userId)
   },
 })
 

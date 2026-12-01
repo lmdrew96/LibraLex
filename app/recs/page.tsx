@@ -13,19 +13,14 @@ import { AppShell } from "@/components/app-shell"
 import { AskForABook } from "@/components/ask-for-a-book"
 import { BookCover } from "@/components/book-cover"
 import { BookInfoDialog } from "@/components/book-info-dialog"
-import { DiscoverPicks } from "@/components/discover-picks"
 import { EmptyState } from "@/components/empty-state"
 import { FriendAvatar } from "@/components/friend-avatar"
-import { FriendPicks } from "@/components/friend-picks"
-import { RecommendedForYou } from "@/components/recommended-for-you"
+import { PickedForYou } from "@/components/picked-for-you"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function RecsPage() {
   const inbox = useQuery(api.recs.getInbox)
-  // Whole library (any shelf) feeds the browse carousels — taste from read books,
-  // candidates from unread owned + wishlist. Moved here off the Shelf page.
-  const allBooks = useQuery(api.books.listBooks, {})
   const markAllRead = useMutation(api.recs.markAllRead)
   const addToShelf = useMutation(api.recs.addRecToShelf)
   const dismiss = useMutation(api.recs.dismissRec)
@@ -77,7 +72,7 @@ export default function RecsPage() {
 
   // Friend-sent inbox — specific books a friend pushed to you. When it has books
   // in it, it leads the page (the nav badge sends you here for exactly these);
-  // when empty, its hint sits below the browse rows.
+  // when empty, its hint sits at the bottom.
   const inboxSection = (
     <section className="mb-10">
         {/* Friend-sent inbox — specific books a friend pushed to you. */}
@@ -117,7 +112,7 @@ export default function RecsPage() {
                   trigger={
                     <button
                       type="button"
-                      aria-label={`More about ${rec.title}`}
+                      aria-label={`${rec.title} by ${rec.authors[0] ?? "Unknown author"} — details`}
                       className="w-20 shrink-0 self-start rounded-md transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                     >
                       <BookCover
@@ -187,25 +182,19 @@ export default function RecsPage() {
       <div className="mb-6">
         <h1 className="text-3xl font-semibold">Recommendations</h1>
         <p className="mt-1 text-teal">
-          Picks shaped by your taste, your friends&apos; shelves, and the wider catalog.
+          Books chosen from what you&apos;ve read and loved, plus the ones friends send you.
         </p>
       </div>
 
       {inboxFirst && inboxSection}
 
       <div className="mb-10">
-        <AskForABook library={allBooks ?? []} />
+        <PickedForYou />
       </div>
 
-      {/* Browse: taste-based, friends' shelves, and catalog discovery — moved here
-          off the Shelf page to keep the shelf focused on your books. */}
-      {allBooks && allBooks.length > 0 && (
-        <div className="mb-10 flex flex-col gap-6">
-          <RecommendedForYou books={allBooks} />
-          <FriendPicks library={allBooks} title="From your friends" layout="carousel" />
-          <DiscoverPicks library={allBooks} title="Discover" layout="carousel" eager />
-        </div>
-      )}
+      <div className="mb-10">
+        <AskForABook />
+      </div>
 
       {!inboxFirst && inboxSection}
     </AppShell>

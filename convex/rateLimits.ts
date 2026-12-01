@@ -10,4 +10,8 @@ import { components } from "./_generated/api"
 // rolls the consumption back, which would make failed guesses free.
 export const rateLimiter = new RateLimiter(components.rateLimiter, {
   friendCodeLookup: { kind: "token bucket", rate: 20, period: HOUR, capacity: 10 },
+  // Each of these is a Claude call (convex/picks.ts), so they're metered per user.
+  // Automatic regeneration after finishing/rating a book isn't counted here.
+  picksRefresh: { kind: "token bucket", rate: 10, period: HOUR, capacity: 3 },
+  askForBook: { kind: "token bucket", rate: 20, period: HOUR, capacity: 5 },
 })

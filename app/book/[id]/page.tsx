@@ -17,9 +17,7 @@ import { cn } from "@/lib/utils"
 import { AppShell } from "@/components/app-shell"
 import { BookCover } from "@/components/book-cover"
 import { BookInfo } from "@/components/book-info"
-import { DiscoverPicks } from "@/components/discover-picks"
-import { FriendPicks } from "@/components/friend-picks"
-import { MoreLikeThis } from "@/components/more-like-this"
+import { FriendsWithBook } from "@/components/friends-with-book"
 import { RatingsSummary } from "@/components/ratings-summary"
 import { RecommendDialog } from "@/components/recommend-dialog"
 import { ThriftBooksLink } from "@/components/thriftbooks-link"
@@ -36,8 +34,6 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
   // which would flash "This book isn't here anymore" before the real page.
   const { isAuthenticated } = useConvexAuth()
   const book = useQuery(api.books.getBook, isAuthenticated ? { id: id as Id<"books"> } : "skip")
-  // Whole library for the "More like this" nearest-neighbour comparison.
-  const allBooks = useQuery(api.books.listBooks, {})
   // Anonymous cross-user average for this title — keyed by the same identity the
   // recommender dedupes on. Skips until the book (its workKey/isbn) has loaded.
   const community = useQuery(
@@ -276,6 +272,8 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
             <ThriftBooksLink book={book} />
           </div>
 
+          <FriendsWithBook bookId={book._id} />
+
           {/* Read status */}
           <section className="mt-6">
             <h2 className="mb-2 text-sm font-semibold text-teal">Status</h2>
@@ -461,19 +459,6 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
         />
       </section>
 
-      <MoreLikeThis bookId={book._id} books={allBooks ?? []} />
-      <FriendPicks
-        library={allBooks ?? []}
-        target={book}
-        title="On your friends' shelves"
-        layout="grid"
-      />
-      <DiscoverPicks
-        library={allBooks ?? []}
-        target={book}
-        title="More to discover"
-        layout="grid"
-      />
       {confirmDialog}
     </AppShell>
   )

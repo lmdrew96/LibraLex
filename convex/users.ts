@@ -86,7 +86,6 @@ export const getMyProfile = query({
       ...toPublicProfile(p),
       friendCode: p.friendCode,
       timeZone: p.timeZone,
-      favoriteGenres: p.favoriteGenres,
       hiddenShelves: p.hiddenShelves,
     }
   },
@@ -131,7 +130,6 @@ export const onboardingStatus = query({
       addedBook: anyBook !== null,
       setStatus: anyStarted !== null,
       addedFriend: anyFriendship !== null,
-      pickedGenres: (profile.favoriteGenres?.length ?? 0) > 0,
       connectedClaude: profile.mcpToken !== undefined,
     }
   },
@@ -214,22 +212,6 @@ export const ensureProfile = mutation({
       createdAt: Date.now(),
     })
     return friendCode
-  },
-})
-
-// Save the caller's favorite genres (genre ids from lib/genres.ts). The profile is
-// upserted on every authenticated load (see ensureProfile via AppShell), so it
-// reliably exists by the time Settings renders; we still guard for the rare race.
-// Deduped and capped so a malformed client can't bloat the row.
-export const setFavoriteGenres = mutation({
-  args: { genres: v.array(v.string()) },
-  handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx)
-    const existing = await profileFor(ctx, userId)
-    if (!existing) throw new ConvexError("Profile isn't ready yet — reload and try again.")
-    const genres = [...new Set(args.genres.map((g) => g.trim()).filter(Boolean))].slice(0, 24)
-    await ctx.db.patch(existing._id, { favoriteGenres: genres })
-    return genres
   },
 })
 

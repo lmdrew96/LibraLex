@@ -3,10 +3,9 @@
 import { useState } from "react"
 import { useAction, useMutation, useQuery } from "convex/react"
 import { toast } from "sonner"
-import { Bot, Copy, Download, Eye, History, Loader2, Palette, RefreshCw, Share, ShieldAlert, Tags, Trash2 } from "lucide-react"
+import { Bot, Copy, Download, Eye, History, Loader2, Palette, RefreshCw, Share, ShieldAlert, Trash2 } from "lucide-react"
 import { api } from "@/convex/_generated/api"
 import { userMessage } from "@/lib/errors"
-import { GENRES } from "@/lib/genres"
 import { useInstallPrompt } from "@/lib/pwa"
 import type { Ownership } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -31,37 +30,19 @@ export default function SettingsPage() {
   const revoke = useMutation(api.mcpAuth.revokeMcpToken)
   const undateReadBooks = useMutation(api.books.undateReadBooks)
   const profile = useQuery(api.users.getMyProfile)
-  const setFavoriteGenres = useMutation(api.users.setFavoriteGenres)
   const setHiddenShelves = useMutation(api.users.setHiddenShelves)
   const { confirm, confirmDialog } = useConfirm()
   const { state: installState, install } = useInstallPrompt()
   const [busy, setBusy] = useState(false)
   const [undating, setUndating] = useState(false)
-  // Optimistic genre selection so chips toggle instantly. The draft only lives
-  // while a save is in flight; once it settles the live profile value takes over
-  // again, so a change made on another device shows up without a reload.
-  const [genreDraft, setGenreDraft] = useState<string[] | null>(null)
-  const selectedGenres = genreDraft ?? profile?.favoriteGenres ?? []
-  // Same optimistic pattern for shelf visibility (stores the HIDDEN shelves).
+  // Optimistic shelf-visibility toggles (stores the HIDDEN shelves). The draft
+  // only lives while a save is in flight; once it settles the live profile value
+  // takes over again, so a change made on another device shows up without a reload.
   const [hiddenDraft, setHiddenDraft] = useState<Ownership[] | null>(null)
   // A legacy "library" entry (the retired loans shelf) is dropped here, so the next
   // save stores only real shelves.
   const hiddenShelves =
     hiddenDraft ?? (profile?.hiddenShelves ?? []).filter((s): s is Ownership => s !== "library")
-
-  const toggleGenre = async (id: string) => {
-    const next = selectedGenres.includes(id)
-      ? selectedGenres.filter((g) => g !== id)
-      : [...selectedGenres, id]
-    setGenreDraft(next)
-    try {
-      await setFavoriteGenres({ genres: next })
-    } catch {
-      toast.error("Couldn't save your genres.")
-    } finally {
-      setGenreDraft(null)
-    }
-  }
 
   const toggleShelf = async (shelf: Ownership) => {
     const next = hiddenShelves.includes(shelf)
@@ -210,47 +191,6 @@ export default function SettingsPage() {
           )}
         </section>
       )}
-
-      <section id="genres" className="mb-5 scroll-mt-32 rounded-[24px] border border-lavender bg-card p-5">
-        <div className="mb-1 flex items-center gap-2">
-          <Tags className="h-5 w-5 text-teal" />
-          <h2 className="text-sm font-semibold text-teal">Favorite genres</h2>
-        </div>
-        <p className="mb-4 max-w-prose text-sm text-teal/90">
-          Pick the genres you read most. The Search page shows popular books in each
-          one — and skips ones you don’t choose. Leave them all off to see a default
-          mix.
-        </p>
-        {profile === undefined ? (
-          <div className="flex flex-wrap gap-2">
-            {[...Array(8)].map((_, i) => (
-              <Skeleton key={i} className="h-9 w-24 rounded-full" />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {GENRES.map((g) => {
-              const on = selectedGenres.includes(g.id)
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => toggleGenre(g.id)}
-                  aria-pressed={on}
-                  className={cn(
-                    "rounded-full border px-3.5 py-1.5 text-sm pointer-coarse:py-3 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal",
-                    on
-                      ? "border-accent bg-accent text-on-accent"
-                      : "border-lavender bg-card text-ink/80 hover:bg-lavender/50",
-                  )}
-                >
-                  {g.label}
-                </button>
-              )
-            })}
-          </div>
-        )}
-      </section>
 
       <section className="mb-5 rounded-[24px] border border-lavender bg-card p-5">
         <div className="mb-1 flex items-center gap-2">

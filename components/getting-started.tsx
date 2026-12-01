@@ -8,13 +8,13 @@ import { api } from "@/convex/_generated/api"
 import { cn } from "@/lib/utils"
 
 type Step = {
-  key: "addedBook" | "setStatus" | "addedFriend" | "pickedGenres" | "connectedClaude"
+  key: "addedBook" | "setStatus" | "addedFriend" | "connectedClaude"
   label: string
   hint: string
   href?: string
 }
 
-// Ordered by what unlocks the most: books → taste signal → social → tuning → extras.
+// Ordered by what unlocks the most: books → taste signal → social → extras.
 const STEPS: Step[] = [
   { key: "addedBook", label: "Add your first book", hint: "Search pulls in the cover and details.", href: "/search" },
   {
@@ -27,12 +27,6 @@ const STEPS: Step[] = [
     label: "Add a friend",
     hint: "Swap friend codes to see each other's shelves and send recs.",
     href: "/friends",
-  },
-  {
-    key: "pickedGenres",
-    label: "Pick your favorite genres",
-    hint: "Shapes the browse rows on Search.",
-    href: "/settings#genres",
   },
   {
     key: "connectedClaude",

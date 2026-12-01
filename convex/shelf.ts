@@ -91,3 +91,43 @@ export const getFriendShelf = query({
     }
   },
 })
+
+// "Trae has this" on a book page: which friends have the same book, and how
+// they relate to it. Looked up by the book's workKey/isbn indexes (a title-only
+// book has no shared identity, so it shows nobody). Hidden shelves stay hidden.
+export const friendsWithBook = query({
+  args: { bookId: v.id("books") },
+  handler: async (ctx, { bookId }) => {
+    const me = await getUserId(ctx)
+    if (!me) return []
+    const book = await ctx.db.get(bookId)
+    if (!book || book.userId !== me) return []
+
+    const copies: Doc<"books">[] = []
+    if (book.workKey) {
+      copies.push(...(await ctx.db.query("books").withIndex("by_workKey", (q) => q.eq("workKey", book.workKey)).collect()))
+    }
+    if (book.isbn) {
+      copies.push(...(await ctx.db.query("books").withIndex("by_isbn", (q) => q.eq("isbn", book.isbn)).collect()))
+    }
+
+    const out = new Map<string, { profileId: Doc<"users">["_id"]; displayName: string; avatarUrl?: string; rating?: number; readStatus: Doc<"books">["readStatus"] }>()
+    for (const copy of copies) {
+      if (copy.userId === me || out.has(copy.userId)) continue
+      if (!(await areFriends(ctx, me, copy.userId))) continue
+      const profile = await ctx.db
+        .query("users")
+        .withIndex("by_userId", (q) => q.eq("userId", copy.userId))
+        .unique()
+      if (!profile || hiddenShelfSet(profile).has(copy.ownership)) continue
+      out.set(copy.userId, {
+        profileId: profile._id,
+        displayName: profile.displayName,
+        avatarUrl: profile.avatarUrl,
+        rating: copy.rating,
+        readStatus: copy.readStatus,
+      })
+    }
+    return [...out.values()]
+  },
+})

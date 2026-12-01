@@ -154,11 +154,11 @@ const TOOLS = [
   {
     name: "recommend_books",
     description:
-      "Suggest what the user should read next. Prefers books their friends have vouched for (rated/read), then fills from the catalog using the user's taste (the subjects they read most). Excludes books already on their shelf or marked 'not interested'. Each pick carries a short reason. Answers 'what should I read next?'.",
+      "Suggest what the user should read next: the same picks as the app's Recs page, chosen by Claude from what they've finished, rated and reviewed. Never includes books already on their shelf or marked 'not interested'. Each pick carries a one-sentence reason naming books on their shelf. Answers 'what should I read next?'.",
     inputSchema: {
       type: "object",
       properties: {
-        limit: { type: "number", description: "How many to suggest, 1–20. Defaults to 8." },
+        limit: { type: "number", description: "How many to suggest, 1–6. Defaults to 6." },
       },
     },
   },
@@ -324,7 +324,7 @@ async function lookupBook(title: string, author?: string): Promise<EnrichedBook 
   }
 }
 
-// ── Catalog search (search_books + recommend_books fallback) ─────────────────
+// ── Catalog search (search_books) ─────────────────
 // A richer cousin of lookupBook: many results, carries subjects for the recommender.
 type CatalogResult = {
   title: string
@@ -361,40 +361,6 @@ async function googleSearch(
   }
 }
 
-// Catalog candidates for taste subjects — mirrors /api/discover (English,
-// 1980+ recency floor, applied post-fetch since Google's query syntax has no
-// date-range operator) so chat recs match the in-app Discover row.
-async function catalogBySubjects(
-  subjects: string[],
-  need: number,
-  exclude: Set<string>,
-): Promise<CatalogResult[]> {
-  const yearFloor = 1980
-  const yearCeil = new Date(Date.now()).getUTCFullYear() + 1
-  const out: CatalogResult[] = []
-  const seen = new Set<string>(exclude)
-  for (const subject of subjects.slice(0, 2)) {
-    if (out.length >= need) break
-    const cands = await googleSearch(`subject:"${subject.replace(/"/g, "")}"`, { maxResults: 14 })
-    for (const c of cands) {
-      if (
-        c.firstPublishYear === undefined ||
-        c.firstPublishYear < yearFloor ||
-        c.firstPublishYear > yearCeil
-      ) {
-        continue
-      }
-      // Same-book rule (convex/bookIdentity.ts): skip anything sharing a key with
-      // the shelf, dismissals, friend picks, or a candidate already taken.
-      if (inKeySet(seen, c)) continue
-      for (const k of bookKeys(c)) seen.add(k)
-      out.push(c)
-      if (out.length >= need) break
-    }
-  }
-  return out
-}
-
 // ── Friend resolution (send_recommendation) ──────────────────────────────────
 type FriendLite = { userId: string; displayName: string }
 type FriendResolution =
@@ -415,20 +381,6 @@ const resolveFriend = (friends: FriendLite[], query: string): FriendResolution =
   }
   if (pool.length > 1) return { status: "ambiguous", matches: pool.map((f) => f.displayName) }
   return { status: "ok", userId: pool[0].userId, displayName: pool[0].displayName }
-}
-
-// Human-readable "why" for a friend-vouched pick: "Maya rated it 5★; Sam is reading it".
-const friendWhy = (
-  endorsers: { displayName: string; rating?: number; readStatus: string }[],
-): string => {
-  const phrase = (e: { displayName: string; rating?: number; readStatus: string }): string => {
-    if (typeof e.rating === "number") return `${e.displayName} rated it ${e.rating}★`
-    if (e.readStatus === "read") return `${e.displayName} read it`
-    if (e.readStatus === "reading") return `${e.displayName} is reading it`
-    return `${e.displayName} has it on their shelf`
-  }
-  const top = endorsers.slice(0, 2).map(phrase).join("; ")
-  return endorsers.length > 2 ? `${top} +${endorsers.length - 2} more` : top
 }
 
 /** Clamp a numeric arg into [min,max], rounding; falls back to dflt when absent/bad. */
@@ -558,58 +510,19 @@ async function dispatch(
     }
 
     case "recommend_books": {
-      const limit = clampInt(args.limit, 1, 20, 8)
-      const inputs = await ctx.runQuery(internal.mcpData.recommendInputsForUser, { userId })
-
-      const recommendations: Array<{
-        title: string
-        authors: string[]
-        firstPublishYear?: number
-        source: "friends" | "catalog"
-        why: string
-      }> = []
-
-      for (const p of inputs.friendPicks.slice(0, limit)) {
-        recommendations.push({
+      // The same Claude picks the Recs page shows (convex/picks.ts) — cached,
+      // generated on first use, never a separate engine.
+      const limit = clampInt(args.limit, 1, 6, 6)
+      const { picks, error } = await ctx.runAction(internal.picks.picksForUser, { userId })
+      if (picks.length === 0 && error) throw new Error(`Couldn't make recommendations right now (${error}).`)
+      return textContent({
+        count: Math.min(picks.length, limit),
+        recommendations: picks.slice(0, limit).map((p) => ({
           title: p.title,
           authors: p.authors,
           firstPublishYear: p.firstPublishYear,
-          source: "friends",
-          why: friendWhy(p.endorsers),
-        })
-      }
-
-      // Fill from the catalog (taste subjects) when friends didn't supply enough.
-      if (recommendations.length < limit && inputs.tasteSubjects.length > 0) {
-        const exclude = new Set<string>([
-          ...inputs.onShelfKeys,
-          ...inputs.dismissedKeys,
-          ...inputs.friendPicks.map((p) => p.dedupeKey),
-        ])
-        const catalog = await catalogBySubjects(
-          inputs.tasteSubjects,
-          limit - recommendations.length,
-          exclude,
-        )
-        const why = `Matches your taste: ${inputs.tasteSubjects.join(", ")}`
-        for (const c of catalog) {
-          recommendations.push({
-            title: c.title,
-            authors: c.authors,
-            firstPublishYear: c.firstPublishYear,
-            source: "catalog",
-            why,
-          })
-        }
-      }
-
-      return textContent({
-        count: recommendations.length,
-        recommendations,
-        basis: {
-          fromFriends: inputs.friendPicks.length > 0,
-          tasteSubjects: inputs.tasteSubjects,
-        },
+          why: p.reason,
+        })),
       })
     }
 

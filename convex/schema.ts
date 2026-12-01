@@ -23,7 +23,7 @@ export default defineSchema({
     coverStorageId: v.optional(v.id("_storage")), // user-uploaded cover (Convex file storage) — overrides the auto ones when set
     // Google Books volume id (opaque, edition-level — NOT a work-level grouping id
     // like the old OL /works/OL...W). Used for cross-shelf/candidate identity
-    // (lib/book-key.ts, convex/discover.ts) and community-rating grouping
+    // (lib/book-key.ts, convex/bookIdentity.ts) and community-rating grouping
     // (by_workKey); falls back to isbn/title+author when absent.
     workKey: v.optional(v.string()),
     firstPublishYear: v.optional(v.number()),
@@ -126,6 +126,8 @@ export default defineSchema({
     // the human-friendly friendCode, this carries real entropy — it grants read
     // access to the shelf. Indexed so the MCP can resolve token → userId in O(1).
     mcpToken: v.optional(v.string()),
+    // DEPRECATED (v0.63.0): the Favorite genres setting and the genre browse rows
+    // it drove are gone; kept only so existing rows still validate.
     // Genre ids the user picked in Settings (see lib/genres.ts) — drives the
     // "Popular in <genre>" browse rows on the Search page. Stored as our stable
     // genre ids, not raw catalog subject strings, so the curated list can evolve
@@ -204,9 +206,34 @@ export default defineSchema({
     .index("by_recipient", ["toUserId"])
     .index("by_recipient_status", ["toUserId", "status"]),
 
+  // Claude-made recommendations, cached per user (see convex/picks.ts). Rebuilt
+  // on first Recs visit, on refresh, and shortly after a book is finished or
+  // rated (staleSince). generatingSince holds the slot so two runs can't overlap.
+  recPicks: defineTable({
+    userId: v.string(),
+    picks: v.array(
+      v.object({
+        title: v.string(),
+        authors: v.array(v.string()),
+        isbn: v.optional(v.string()),
+        coverUrlFallback: v.optional(v.string()),
+        workKey: v.optional(v.string()),
+        firstPublishYear: v.optional(v.number()),
+        pageCount: v.optional(v.number()),
+        description: v.optional(v.string()),
+        reason: v.string(),
+      }),
+    ),
+    // One unread owned book to start next, chosen in the same call.
+    readNext: v.optional(v.object({ bookId: v.id("books"), reason: v.string() })),
+    generatedAt: v.optional(v.number()),
+    generatingSince: v.optional(v.number()),
+    staleSince: v.optional(v.number()),
+    error: v.optional(v.string()), // last failure; the previous picks stay
+  }).index("by_userId", ["userId"]),
+
   // "Not interested" — a user declining an auto-recommendation. One row per
-  // (user, book) dismissed from the off-shelf discovery surfaces (FriendPicks +
-  // DiscoverPicks). `key` is the cross-shelf bookKey()/dedupeKey identity
+  // (user, book) dismissed from Claude's picks (convex/picks.ts). `key` is the cross-shelf bookKey()/dedupeKey identity
   // (workKey → isbn → title+author), so a title dismissed from one source stays
   // hidden everywhere. Dismissals are durable (no expiry); undoing deletes the
   // row. by_user_key makes the idempotent insert + undo an O(1) lookup.
@@ -218,6 +245,8 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_user_key", ["userId", "key"]),
 
+  // DEPRECATED (v0.63.0): nothing reads or writes this since the recs rebuild
+  // (convex/picks.ts). Kept until its rows are cleared, then dropped.
   // Precomputed catalog discovery — "popular books in <subject>" from Google
   // Books, refreshed daily by a cron (convex/crons.ts → discoverCache.refreshAll).
   // The /api/discover route reads this first and only falls back to a live Google
@@ -241,6 +270,8 @@ export default defineSchema({
     refreshedAt: v.number(),
   }).index("by_subject", ["subject"]),
 
+  // DEPRECATED (v0.63.0): "Ask for a book" now asks Claude (convex/picks.ts);
+  // nothing reads or writes this. Kept until its rows are cleared, then dropped.
   // A broad, embedded book catalog — independent of any user's shelf — seeded
   // from Google Books across the curated genre list (convex/catalog.ts) and
   // powering "ask for a book" free-text search (convex/search.ts). Distinct

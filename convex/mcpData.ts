@@ -3,13 +3,8 @@ import { v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import { normalizeAuthors, sanitizeYear } from "./normalize"
 import { inKeySet, keySetOf } from "./bookIdentity"
-import {
-  dedupeKey,
-  endorsementStrength,
-  isVouchworthy,
-  tasteRatingWeight,
-} from "./discover"
 import { hiddenShelfSet, profileFor, toPublicProfile } from "./users"
+import { markPicksStale } from "./picks"
 import { areFriends } from "./friends"
 import { addOrMoveBook, assertValidBookEdit, readStatusStamps, rollTasteOnStart, type AddResult } from "./shelfAdd"
 
@@ -231,6 +226,10 @@ export const setReadingStatusForUser = internalMutation({
     await ctx.db.patch(book._id, updates)
     // Same taste-vector training as the web app's status change.
     if (args.readStatus !== undefined) await rollTasteOnStart(ctx, book, args.readStatus)
+    // Same picks invalidation as books.updateBook.
+    const finished = args.readStatus === "read" && book.readStatus !== "read"
+    const rated = args.rating !== undefined && args.rating !== book.rating
+    if (finished || rated) await markPicksStale(ctx, args.userId)
     return {
       status: "updated" as const,
       title: book.title,
@@ -495,137 +494,3 @@ export const sendRecForUser = internalMutation({
   },
 })
 
-// ── Recommender inputs (chat: "what should I read next?") ─────────────────────
-// Assembles everything the door needs to recommend: friend-vouched candidates
-// (mirrors discover.friendCandidates — same identity + vouch rules, minus the
-// client-side cover-URL resolution), the user's top taste subjects (for the
-// catalog fallback when friends are sparse), and the shelf + dismissed key sets
-// the door filters catalog hits against.
-type RecEndorsement = {
-  displayName: string
-  rating?: number
-  readStatus: Doc<"books">["readStatus"]
-  review?: string
-}
-type RecPick = {
-  dedupeKey: string
-  title: string
-  authors: string[]
-  isbn?: string
-  coverId?: number
-  coverUrlFallback?: string
-  workKey?: string
-  firstPublishYear?: number
-  pageCount?: number
-  subjects?: string[]
-  endorsers: RecEndorsement[]
-}
-
-export const recommendInputsForUser = internalQuery({
-  args: { userId: v.string() },
-  handler: async (ctx, { userId }) => {
-    const asRequester = await ctx.db
-      .query("friendships")
-      .withIndex("by_requester", (q) => q.eq("requesterId", userId))
-      .collect()
-    const asAddressee = await ctx.db
-      .query("friendships")
-      .withIndex("by_addressee", (q) => q.eq("addresseeId", userId))
-      .collect()
-    const friendIds = [...asRequester, ...asAddressee]
-      .filter((f) => f.status === "accepted")
-      .map((f) => (f.requesterId === userId ? f.addresseeId : f.requesterId))
-
-    const mine = await ctx.db
-      .query("books")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect()
-    // Every identity of every shelf book, so other editions count as on-shelf too.
-    const onShelf = keySetOf(mine)
-
-    // Taste subjects — rating-weighted frequency over read/reading books PLUS
-    // wishlisted books (an explicit "I want this" forward-looking signal, and the
-    // only taste a wishlist-but-no-reads user has). Mirrors lib/recommend's
-    // discovery taste (topTasteSubjects/recommendFromPool with includeWishlist) so
-    // the chat recs seed from the same signal as the in-app Discover row.
-    const tally = new Map<string, number>()
-    for (const b of mine) {
-      const isTaste =
-        b.readStatus === "read" || b.readStatus === "reading" || b.ownership === "wishlist"
-      if (!isTaste) continue
-      const weight = tasteRatingWeight(b.rating)
-      for (const s of b.subjects ?? []) {
-        const v2 = s.trim()
-        if (v2) tally.set(v2, (tally.get(v2) ?? 0) + weight)
-      }
-    }
-    const tasteSubjects = [...tally.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 2)
-      .map(([s]) => s)
-
-    const dismissed = await ctx.db
-      .query("dismissedBooks")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect()
-    const dismissedKeys = new Set(dismissed.map((d) => d.key))
-
-    const byKey = new Map<string, RecPick>()
-    for (const friendId of friendIds) {
-      const profile = await profileFor(ctx, friendId)
-      if (!profile) continue
-      const displayName = toPublicProfile(profile).displayName
-      const hidden = hiddenShelfSet(profile)
-      const books = await ctx.db
-        .query("books")
-        .withIndex("by_user", (q) => q.eq("userId", friendId))
-        .collect()
-      for (const b of books) {
-        if (hidden.has(b.ownership)) continue // owner keeps this shelf private
-        if (!isVouchworthy(b)) continue
-        if (inKeySet(onShelf, b) || inKeySet(dismissedKeys, b)) continue
-        const key = dedupeKey(b)
-        const endorsement: RecEndorsement = {
-          displayName,
-          rating: b.rating,
-          readStatus: b.readStatus,
-          review: b.review?.trim() || undefined,
-        }
-        const existing = byKey.get(key)
-        if (existing) {
-          existing.endorsers.push(endorsement)
-          existing.coverId ??= b.coverId
-          existing.firstPublishYear ??= b.firstPublishYear
-          existing.pageCount ??= b.pageCount
-          if (!existing.subjects?.length && b.subjects?.length) existing.subjects = b.subjects
-          continue
-        }
-        byKey.set(key, {
-          dedupeKey: key,
-          title: b.title,
-          authors: b.authors,
-          isbn: b.isbn,
-          coverId: b.coverId,
-          coverUrlFallback: b.coverUrlFallback,
-          workKey: b.workKey,
-          firstPublishYear: b.firstPublishYear,
-          pageCount: b.pageCount,
-          subjects: b.subjects,
-          endorsers: [endorsement],
-        })
-      }
-    }
-    const friendPicks = [...byKey.values()].sort(
-      (a, b) =>
-        Math.max(...b.endorsers.map(endorsementStrength)) -
-        Math.max(...a.endorsers.map(endorsementStrength)),
-    )
-
-    return {
-      friendPicks,
-      tasteSubjects,
-      onShelfKeys: [...onShelf],
-      dismissedKeys: [...dismissedKeys],
-    }
-  },
-})
