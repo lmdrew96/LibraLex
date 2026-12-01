@@ -1,10 +1,9 @@
-import { ConvexError } from "convex/values"
+import { ApiError } from "@/lib/api"
 
 /**
- * The message to show a user for a failed Convex call. Only ConvexError carries a
- * user-facing message across the wire intact — a plain Error arrives prefixed
- * ("[CONVEX M(...)] …") in dev and redacted to "Server Error" in prod — so
- * anything else falls back to the caller's friendly default.
+ * The message to show a user for a failed call. A 4xx ApiError carries the
+ * server's own user-facing wording (lib/server/errors.ts UserError); anything
+ * else (5xx, network) falls back to the caller's friendly default.
  */
 export const userMessage = (err: unknown, fallback: string): string =>
-  err instanceof ConvexError && typeof err.data === "string" ? err.data : fallback
+  err instanceof ApiError && err.status >= 400 && err.status < 500 ? err.message : fallback

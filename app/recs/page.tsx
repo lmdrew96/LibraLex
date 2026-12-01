@@ -1,14 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useConvexAuth, useMutation, useQuery } from "convex/react"
+import { useApi, useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { formatDistanceToNow } from "date-fns"
 import { Sparkles, X } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import { addResultMessage } from "@/lib/add-result"
 import { undoToast } from "@/lib/undo-toast"
-import type { Id } from "@/convex/_generated/dataModel"
 import { AppShell } from "@/components/app-shell"
 import { AskForABook } from "@/components/ask-for-a-book"
 import { BookCover } from "@/components/book-cover"
@@ -20,22 +18,19 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function RecsPage() {
-  const inbox = useQuery(api.recs.getInbox)
-  const markAllRead = useMutation(api.recs.markAllRead)
-  const addToShelf = useMutation(api.recs.addRecToShelf)
-  const dismiss = useMutation(api.recs.dismissRec)
+  const inbox = useApi("recs.getInbox", {})
+  const markAllRead = useRpc("recs.markAllRead")
+  const addToShelf = useRpc("recs.addRecToShelf")
+  const dismiss = useRpc("recs.dismissRec")
 
   // Clear the unread badge once the inbox is open, and again when a new rec
-  // arrives while it's open. Idempotent, so a strict-mode double-invoke is
-  // harmless. Waits for auth — an early call fails unauthenticated.
-  const { isAuthenticated } = useConvexAuth()
+  // arrives while it's open. Idempotent, so a strict-mode double-invoke is harmless.
   const inboxCount = inbox?.length
   useEffect(() => {
-    if (!isAuthenticated) return
     markAllRead({}).catch((err: unknown) => console.error("markAllRead failed", err))
-  }, [markAllRead, isAuthenticated, inboxCount])
+  }, [markAllRead, inboxCount])
 
-  const add = async (recId: Id<"recommendations">, ownership: "owned" | "wishlist", title: string) => {
+  const add = async (recId: string, ownership: "owned" | "wishlist", title: string) => {
     try {
       const result = await addToShelf({ recId, ownership })
       toast.success(
@@ -60,7 +55,7 @@ export default function RecsPage() {
     })
   const visibleInbox = inbox?.filter((rec) => !hiddenRecs.has(rec._id))
 
-  const remove = (recId: Id<"recommendations">, title: string): void => {
+  const remove = (recId: string, title: string): void => {
     setHidden(recId, true)
     undoToast({
       message: `Dismissed “${title}”.`,

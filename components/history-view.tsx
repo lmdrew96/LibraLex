@@ -1,10 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useQuery } from "convex/react"
+import { useApi } from "@/lib/api"
 import { formatDistanceToNow } from "date-fns"
 import { BookOpen } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import { useUrlParam } from "@/lib/use-url-param"
 import { cn } from "@/lib/utils"
 import { AddBookDialog } from "@/components/add-book-dialog"
@@ -37,7 +36,7 @@ export function HistoryView() {
   const [tab, setTab] = useUrlParam<Tab>("tab", TAB_KEYS, "reading")
   // Ownership-agnostic by design: a book you're reading or have read lives on every
   // shelf — owned and "Don't own" reads that aren't in your collection.
-  const rows = useQuery(api.books.listBooks, { readStatus: tab })
+  const rows = useApi("books.listBooks", { readStatus: tab })
   // listBooks sorts by addedAt; History is about when you read, so order Read by
   // finish date (undated back-catalog reads sink to the bottom rather than jumping
   // above last week's read just because they were added today) and Reading by

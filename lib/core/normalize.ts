@@ -1,7 +1,7 @@
 // Source-agnostic bibliographic normalization, applied on every book write
 // (addBook, addRecToShelf, addBookForUser, updateBook) and reused by the one-off
 // backfill. These are PURE functions — no I/O — so they're safe to call from
-// Convex mutations (which can't fetch). The backfill action layers Google Books
+// the D1 write paths (no fetches here). The backfill action layers Google Books
 // re-fetching on top of these for the data only an external source can fix
 // (narrators/translators baked into an author list, wrong years).
 
@@ -71,7 +71,7 @@ const ENGLISH_MARKERS = new Set([
 /**
  * Conservative "is this English?" guard for free text (descriptions/bios), used to
  * keep non-English summaries off the shelf. Pure heuristic — no I/O, no language
- * library — so it's safe in Convex mutations and shared by the enrich pipeline and
+ * library — so it's safe in any write path and shared by the enrich pipeline and
  * the book-info route. Counts the share of distinctly-English function words; very
  * short text (< 8 words) is too small to judge, so it passes through to avoid
  * dropping a legitimate one-line English blurb. Accented Romance-language words
@@ -131,7 +131,7 @@ const isNoiseSubject = (s: string): boolean =>
 /**
  * Clean a subject/category list for storage: split comma-bundled BISAC strings
  * ("Fiction, Family life, General" → 3 tokens), lowercase, trim, drop catalog
- * noise + empties, dedupe, cap. Shared by the enrich pipeline (convex/enrich) and
+ * noise + empties, dedupe, cap. Shared by the enrich pipeline (lib/core/enrich) and
  * the backfill so subjects are stored identically regardless of source path.
  */
 export const normalizeSubjects = (subjects: string[]): string[] => {

@@ -4,10 +4,10 @@ import { isLikelyEnglish } from "./normalize"
 // Open Library — the backup catalog behind Google Books. Google stays primary
 // everywhere; this only fills what Google left blank: the barcode lookup and
 // typed search when Google fails or misses (app/api/search), and description /
-// subjects / cover in enrichBook (convex/enrich.ts). Keyless, so it costs no Google quota. Every
+// subjects / cover in enrichBook (lib/core/enrich.ts). Keyless, so it costs no Google quota. Every
 // helper is fault-tolerant — null on a miss or any failure, never throws.
-// Self-contained (imports only from convex/) like googleBooks.ts, so both the
-// Convex bundle and the Next.js API route can import it.
+// Self-contained (imports only from lib/core) like googleBooks.ts, so both the
+// server modules and the Next.js API routes can import it.
 
 const OL = "https://openlibrary.org"
 const TIMEOUT_MS = 4000

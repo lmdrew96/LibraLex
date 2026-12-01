@@ -1,11 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { useMutation } from "convex/react"
+import { useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { Check, EyeOff, Heart } from "lucide-react"
-import { api } from "@/convex/_generated/api"
-import type { Pick } from "@/convex/picks"
+import type { Pick } from "@/lib/server/picks"
 import { addResultMessage } from "@/lib/add-result"
 import { bookKey } from "@/lib/book-key"
 import { bookArgs } from "@/lib/enrich-on-add"
@@ -20,8 +19,8 @@ import { Button } from "@/components/ui/button"
  *  and title open the book's details; the book isn't on the shelf yet, so there's
  *  no book page to go to. */
 export function PickCard({ pick, onHide }: { pick: Pick; onHide?: (hidden: boolean) => void }) {
-  const addBook = useMutation(api.books.addBook)
-  const dismiss = useMutation(api.picks.dismissPick)
+  const addBook = useRpc("books.addBook")
+  const dismiss = useRpc("picks.dismissPick")
   const [added, setAdded] = useState<"owned" | "wishlist" | null>(null)
   const [busy, setBusy] = useState(false)
   const author = pick.authors[0] ?? "Unknown author"

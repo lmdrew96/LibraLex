@@ -124,9 +124,12 @@ const verify = async (c: Candidate): Promise<Pick | null> => {
   if (!vol) return null
   const want = surname(c.author)
   if (want && vol.authors.length && !vol.authors.some((a) => a.toLowerCase().includes(want))) return null
+  // Some catalog records are ALL CAPS ("A WIZARD OF EARTH SEA"); Claude's casing reads better then.
+  const shouting = (s: string): boolean => /[A-Z]/.test(s) && s === s.toUpperCase()
+  const authors = vol.authors.length ? vol.authors : [c.author]
   return {
-    title: vol.title,
-    authors: normalizeAuthors(vol.authors.length ? vol.authors : [c.author]),
+    title: shouting(vol.title) ? c.title : vol.title,
+    authors: normalizeAuthors(authors.some(shouting) ? [c.author] : authors),
     isbn: vol.isbn,
     coverUrlFallback: vol.thumbnail,
     workKey: vol.id,

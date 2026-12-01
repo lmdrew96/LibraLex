@@ -5,30 +5,6 @@ import { createRequire } from "module"
 const require = createRequire(import.meta.url)
 const { version } = require("./package.json")
 
-// Production values for the NEXT_PUBLIC_* settings the app can't build without.
-// Used only when the environment doesn't supply them, so .env.local still wins
-// locally (local Convex backend, same Clerk dev instance).
-//
-// These are PUBLIC: Next compiles every NEXT_PUBLIC_* into the browser bundle, so
-// both are served to every visitor anyway. They live here because Cloudflare
-// Workers Builds can't hand build-time values to the build (Worker secrets are
-// runtime-only). Without them lib/convex.ts would build its client with an empty
-// URL and clerkMiddleware would throw on every request. The real secrets
-// (CLERK_SECRET_KEY, GOOGLE_BOOKS_API_KEY) are Worker secrets, never in the repo.
-//
-// The Clerk key is the ADHDesigns DEV instance (enhanced-shad-4), which is what
-// production has always run on. Moving to the production Clerk instance is its
-// own migration (user import + Convex userId remap), not a key swap here.
-const PUBLIC_PROD_DEFAULTS = {
-  NEXT_PUBLIC_CONVEX_URL: "https://beloved-manatee-56.convex.cloud",
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_ZW5oYW5jZWQtc2hhZC00LmNsZXJrLmFjY291bnRzLmRldiQ",
-}
-const CONVEX_URL =
-  process.env.NEXT_PUBLIC_CONVEX_URL || PUBLIC_PROD_DEFAULTS.NEXT_PUBLIC_CONVEX_URL
-const CLERK_PUBLISHABLE_KEY =
-  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
-  PUBLIC_PROD_DEFAULTS.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typescript: {
@@ -36,8 +12,6 @@ const nextConfig = {
   },
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
-    NEXT_PUBLIC_CONVEX_URL: CONVEX_URL,
-    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: CLERK_PUBLISHABLE_KEY,
   },
   images: {
     // Google Books cover hosts. <BookCover> uses a plain <img> (covers are

@@ -1,10 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useMutation, useQuery } from "convex/react"
+import { useApi, useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { Check, Heart, Trash2 } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import type { BookWithCover } from "@/lib/types"
 import { groupEditions } from "@/lib/collapse-editions"
 import { AddBookDialog } from "@/components/add-book-dialog"
@@ -18,7 +17,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog"
 // The Wishlist view of the Shelf page (/?view=wishlist). Was its own /wishlist
 // tab until v0.50 folded it into Shelf to fit the nav on phones.
 export function WishlistView() {
-  const books = useQuery(api.books.listBooks, { ownership: "wishlist" })
+  const books = useApi("books.listBooks", { ownership: "wishlist" })
   // Show each book once even if two editions were wishlisted; the card's actions
   // apply to every copy in its group. Keep `undefined` distinct so the skeleton
   // still shows.
@@ -55,8 +54,8 @@ export function WishlistView() {
 // drops them all — otherwise an old duplicate reappears.
 function WishlistCard({ copies }: { copies: BookWithCover[] }) {
   const [book, ...extras] = copies
-  const updateBook = useMutation(api.books.updateBook)
-  const deleteBook = useMutation(api.books.deleteBook)
+  const updateBook = useRpc("books.updateBook")
+  const deleteBook = useRpc("books.deleteBook")
   const { confirm, confirmDialog } = useConfirm()
 
   const promote = async () => {

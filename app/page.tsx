@@ -2,9 +2,8 @@
 
 import { use, useMemo } from "react"
 import Link from "next/link"
-import { useQuery } from "convex/react"
+import { useApi } from "@/lib/api"
 import { BookMarked } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import type { ReadStatus } from "@/lib/types"
 import { useUrlParam } from "@/lib/use-url-param"
 import { cn } from "@/lib/utils"
@@ -84,10 +83,10 @@ export default function ShelfPage({
 }
 
 function OwnedView() {
-  const books = useQuery(api.books.listBooks, { ownership: "owned" })
+  const books = useApi("books.listBooks", { ownership: "owned" })
   // Whole library (any shelf) feeds the "Read next" card's taste profile, and
   // tells an empty Owned shelf apart from a brand-new account.
-  const allBooks = useQuery(api.books.listBooks, {})
+  const allBooks = useApi("books.listBooks", {})
   const [filter, setFilter] = useUrlParam<Filter>("status", FILTER_KEYS, "all")
   const [sort, setSort] = useUrlParam<Sort>("sort", SORT_KEYS, "added")
 

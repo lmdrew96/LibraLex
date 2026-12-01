@@ -1,19 +1,18 @@
 "use client"
 
 import Link from "next/link"
-import { useQuery } from "convex/react"
+import { useApi } from "@/lib/api"
 import { ArrowRight, Sparkles } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import type { BookWithCover } from "@/lib/types"
 import { BookCover } from "@/components/book-cover"
 import { Markdown } from "@/components/markdown"
 
 /** The single best thing to pick up next from what you own. One clear decision at
  *  the top of the shelf (low choice-load). Chosen by Claude in the same call as
- *  Recs → Picked for you (convex/picks.ts), so it updates when those do. Hidden
+ *  Recs → Picked for you (lib/server/picks.ts), so it updates when those do. Hidden
  *  until there's a pick, or once that book is no longer unread on your shelf. */
 export function ReadNext({ books }: { books: BookWithCover[] }) {
-  const picks = useQuery(api.picks.getPicks)
+  const picks = useApi("picks.getPicks", {})
   const next = picks?.readNext
   const b = next && books.find((book) => book._id === next.bookId)
   if (!next || !b || b.ownership !== "owned" || b.readStatus !== "unread") return null

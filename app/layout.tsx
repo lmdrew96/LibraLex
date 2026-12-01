@@ -2,9 +2,7 @@ import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { Geist_Mono } from "next/font/google"
 import localFont from "next/font/local"
-import { ClerkProvider } from "@clerk/nextjs"
 import { Toaster } from "sonner"
-import { ConvexClientProvider } from "@/components/providers/convex-client-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { PwaRegister } from "@/components/pwa-register"
 import "./globals.css"
@@ -74,58 +72,29 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ClerkProvider
-      signInUrl="/login"
-      signUpUrl="/signup"
-      signInFallbackRedirectUrl="/"
-      signUpFallbackRedirectUrl="/"
-      afterSignOutUrl="/login"
-      // Theme Clerk (SignIn/SignUp + header UserButton) from our live CSS tokens so
-      // it follows light/dark with the rest of the app. Hardcoded hex values here
-      // left a light card whose text inherited the dark theme's cream foreground.
-      appearance={{
-        variables: {
-          colorPrimary: "var(--color-accent)",
-          colorPrimaryForeground: "var(--color-on-accent)",
-          colorBackground: "var(--color-card)",
-          colorForeground: "var(--color-ink)",
-          colorMutedForeground: "var(--color-teal)",
-          colorNeutral: "var(--color-ink)",
-          colorBorder: "var(--color-lavender)",
-          colorInput: "var(--color-surface)",
-          colorInputForeground: "var(--color-ink)",
-          colorDanger: "var(--color-overdue)",
-          borderRadius: "16px",
-          fontFamily: "var(--font-body)",
-        },
-      }}
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${amberyGarden.variable} ${timeburner.variable} ${geistMono.variable}`}
     >
-      <html
-        lang="en"
-        suppressHydrationWarning
-        className={`${amberyGarden.variable} ${timeburner.variable} ${geistMono.variable}`}
-      >
-        <body className="antialiased">
-          <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-          <PwaRegister />
-          <ThemeProvider>
-            <ConvexClientProvider>
-              {children}
-              <Toaster
-                position="bottom-center"
-                toastOptions={{
-                  style: {
-                    background: "var(--color-card)",
-                    color: "var(--color-ink)",
-                    border: "1px solid var(--color-lavender)",
-                    fontFamily: "var(--font-body)",
-                  },
-                }}
-              />
-            </ConvexClientProvider>
-          </ThemeProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+      <body className="antialiased">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <PwaRegister />
+        <ThemeProvider>
+          {children}
+          <Toaster
+            position="bottom-center"
+            toastOptions={{
+              style: {
+                background: "var(--color-card)",
+                color: "var(--color-ink)",
+                border: "1px solid var(--color-lavender)",
+                fontFamily: "var(--font-body)",
+              },
+            }}
+          />
+        </ThemeProvider>
+      </body>
+    </html>
   )
 }

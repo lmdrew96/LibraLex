@@ -2,20 +2,19 @@
 
 import { useState, type FormEvent } from "react"
 import Link from "next/link"
-import { useAction } from "convex/react"
+import { useRpc } from "@/lib/api"
 import { Search, Sparkles } from "lucide-react"
-import { api } from "@/convex/_generated/api"
-import type { Pick } from "@/convex/picks"
+import type { Pick } from "@/lib/server/picks"
 import { userMessage } from "@/lib/errors"
 import { PickCard } from "@/components/pick-card"
 import { Skeleton } from "@/components/ui/skeleton"
 
 /** Free-text "Ask for a book": a mood, theme or vibe, answered by Claude from the
- *  reader's own shelf (convex/picks.ts askForBook — the same path as Picked for
+ *  reader's own shelf (lib/server/picks.ts askForBook — the same path as Picked for
  *  you, with the request leading). Explicit submit: each ask is a Claude call.
  *  Books already on the shelf or marked "not interested" are filtered server-side. */
 export function AskForABook() {
-  const ask = useAction(api.picks.askForBook)
+  const ask = useRpc("picks.askForBook")
   const [query, setQuery] = useState("")
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState<string | null>(null)

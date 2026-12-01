@@ -1,12 +1,11 @@
 "use client"
 
 import { useState } from "react"
-import { useMutation } from "convex/react"
+import { useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { Check, Heart, Share2, Star } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import { addResultMessage } from "@/lib/add-result"
-import type { SharedBook } from "@/convex/shelf"
+import type { SharedBook } from "@/lib/server/social"
 import { cn } from "@/lib/utils"
 import { BookCover } from "@/components/book-cover"
 import { BookInfoDialog } from "@/components/book-info-dialog"
@@ -67,7 +66,7 @@ function FriendTake({ book }: { book: SharedBook }) {
 
 // Pull a friend's book onto your own wishlist, or pass it along to another friend.
 function FriendActions({ book }: { book: SharedBook }) {
-  const addBook = useMutation(api.books.addBook)
+  const addBook = useRpc("books.addBook")
   const [wished, setWished] = useState(false)
   const [adding, setAdding] = useState(false)
 

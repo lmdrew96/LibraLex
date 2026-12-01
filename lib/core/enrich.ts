@@ -8,10 +8,10 @@ import {
 import { fetchOpenLibraryDetails } from "./openLibrary"
 
 /** A fully enriched, cacheable book record — search-result fields plus the merged
- *  enrichment (description/categories/subjects) written to Convex so the detail
+ *  enrichment (description/categories/subjects) written to D1 so the detail
  *  view renders with no external calls. Defined here (the engine) and re-exported
  *  from lib/types for the frontend; self-contained so this module imports nothing
- *  outside convex/ (keeps the Convex bundler happy). */
+ *  outside lib/core. */
 export type EnrichedBook = {
   title: string
   authors: string[]
@@ -26,14 +26,13 @@ export type EnrichedBook = {
   subjects?: string[]
   averageRating?: number // Google Books community average (0–5)
   ratingsCount?: number // number of Google Books ratings behind that average
-  embedding?: number[] // Gemini vector (see convex/embed.ts) — not set by enrichBook itself
 }
 
 // The enrich-once engine. A single Google Books ISBN lookup supplies everything —
 // biblio, cover, description, categories — normalized into one record. Runs
-// server-side (convex/shelfAdd.ts enrichBookById — on add and on re-fetch) so the result can be
-// cached on the Convex book record — after which the detail view needs zero
-// external calls. The Convex backfill reuses enrichBook directly.
+// server-side (lib/server/books.ts enrichBookById — on add and on re-fetch) so the result can be
+// cached on the D1 book row — after which the detail view needs zero
+// external calls. The monthly cron re-runs it for books still missing details.
 
 // Google Books lists only the writer for comics/graphic novels (drops the
 // artist), so author overwrite is suppressed for these — see enrichBook.
@@ -130,7 +129,7 @@ export const enrichBook = async (
     ratingsCount: gb?.ratingsCount,
     matched: Boolean(gb || descVolume || ol),
     // The ISBN-exact volume's own title/authors — the only match trusted enough to
-    // offer as a correction to saved ones (convex/catalogCorrection.ts).
+    // offer as a correction to saved ones (lib/core/catalogCorrection.ts).
     isbnMatch: byIsbn
       ? { title: byIsbn.title, authors: byIsbn.authors, isComic: isComicCategory(byIsbn.categories) }
       : undefined,

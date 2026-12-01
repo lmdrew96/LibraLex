@@ -4,7 +4,7 @@ import { fetchVolumesByQuery, type GoogleVolume } from "@/lib/core/googleBooks"
 import { fetchOpenLibraryByIsbn, searchOpenLibrary } from "@/lib/core/openLibrary"
 
 // Server-side book search — Google Books for search, author catalog, and
-// ISBN/barcode lookup; Open Library (convex/openLibrary.ts) backs up the
+// ISBN/barcode lookup; Open Library (lib/core/openLibrary.ts) backs up the
 // barcode and typed-search paths. Runs server-side so no CORS and no key
 // reaches the client. The client only searches on submit.
 export const maxDuration = 30
@@ -54,7 +54,7 @@ const hasPlausibleMatch = (results: BookSearchResult[], query: string): boolean 
 
 // Successful lookups are cached by the browser for a few minutes, so backspacing
 // or retyping a query doesn't spend another Google request. Private: the route
-// sits behind Clerk.
+// sits behind the session-cookie middleware.
 const CACHE_HEADERS = { "Cache-Control": "private, max-age=300" }
 
 export async function GET(request: Request): Promise<NextResponse> {

@@ -2,9 +2,9 @@ import { isLikelyEnglish } from "./normalize"
 
 // Shared Google Books primitives — the single source for every book-related
 // external API call (search, genre discovery, enrichment, the MCP door).
-// Self-contained (imports nothing outside convex/, keeps the Convex bundler
+// Self-contained (imports nothing outside lib/core, so the server modules and
 // happy) but importable from Next.js API routes too — app/api/book-info/route.ts
-// already imports isLikelyEnglish from convex/normalize, so this is the same,
+// already imports isLikelyEnglish from lib/core/normalize, so this is the same,
 // proven cross-boundary pattern, not a new one.
 
 const UA = "LibraLex/0.41 (libra.adhdesigns.dev)"
@@ -113,7 +113,7 @@ export const stripHtml = (html: string): string =>
     .trim()
 
 // Keep only an English result: trust Google's language tag when present, and run
-// the text guard (convex/normalize.ts) as a backstop for the common case where
+// the text guard (lib/core/normalize.ts) as a backstop for the common case where
 // it's absent or a volume is mistagged.
 export const isEnglishVolume = (language: string | undefined, text?: string): boolean => {
   const langOk = !language || language.toLowerCase().startsWith("en")

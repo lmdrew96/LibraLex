@@ -248,12 +248,12 @@ const reqTitle = (args: Record<string, unknown>, tool: string): string => {
 
 
 // ── Calendar math (TZ-aware) ─────────────────────────────────────────────────
-// Convex runs in UTC, but "this year" is the USER'S calendar year, so instants
+// Workers run in UTC, but "this year" is the USER'S calendar year, so instants
 // are resolved to civil (wall-clock) dates in their stored zone. If the runtime
 // lacks IANA tz data (or no zone is stored), we fall back to UTC.
 
 /** Civil date "YYYY-MM-DD" for `ms` in `tz`; UTC if tz is missing/unsupported.
- *  (Convex returns an absent optional as null, so accept that too.) */
+ *  (D1 returns an absent column as null, so accept that too.) */
 const civilDate = (ms: number, tz?: string | null): string => {
   if (tz) {
     try {
@@ -294,7 +294,7 @@ const startOfYearIn = (year: number, tz?: string | null): number => {
 
 // ── Google Books enrichment for add_to_wishlist / add_book ───────────────────
 // A slim, fault-tolerant cousin of /api/search (which can't be shared across the
-// Next/Convex boundary). Top result only; any failure falls back to bare insert.
+// route boundary). Top result only; any failure falls back to bare insert.
 type EnrichedBook = {
   title: string
   authors: string[]

@@ -1,24 +1,22 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { useAction, useConvexAuth, useQuery } from "convex/react"
+import { useApi, useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { formatDistanceToNow } from "date-fns"
 import { BookHeart, Loader2, RefreshCw } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import { userMessage } from "@/lib/errors"
 import { EmptyState } from "@/components/empty-state"
 import { PickCard } from "@/components/pick-card"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
-/** Recs → "Picked for you": Claude's cached picks (convex/picks.ts). Generated on
+/** Recs → "Picked for you": Claude's cached picks (lib/server/picks.ts). Generated on
  *  the first visit, again shortly after you finish or rate a book, and when you
  *  tap Refresh — never on a plain page load. */
 export function PickedForYou() {
-  const { isAuthenticated } = useConvexAuth()
-  const data = useQuery(api.picks.getPicks)
-  const refresh = useAction(api.picks.refreshPicks)
+  const data = useApi("picks.getPicks", {})
+  const refresh = useRpc("picks.refreshPicks")
   const [refreshing, setRefreshing] = useState(false)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [firstFailed, setFirstFailed] = useState(false)
@@ -27,13 +25,13 @@ export function PickedForYou() {
   // Nothing cached yet: make the first set once (refreshPicks is a no-op when
   // picks already exist, so a double-invoke can't cost a second Claude call).
   useEffect(() => {
-    if (!isAuthenticated || data !== null || firstRun.current) return
+    if (data !== null || firstRun.current) return
     firstRun.current = true
     refresh({}).catch((err: unknown) => {
       setFirstFailed(true)
       toast.error(userMessage(err, "Couldn't pick books right now."))
     })
-  }, [isAuthenticated, data, refresh])
+  }, [data, refresh])
 
   const onRefresh = async () => {
     if (refreshing) return

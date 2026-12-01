@@ -1,10 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useMutation, useQuery } from "convex/react"
+import { useApi, useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { Check, X } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import { cn } from "@/lib/utils"
 
 type Step = {
@@ -40,8 +39,8 @@ const STEPS: Step[] = [
  *  from real data (users.onboardingStatus); the card disappears once every step
  *  is done or the user closes it. One quiet card, never a modal or a tour. */
 export function GettingStarted() {
-  const status = useQuery(api.users.onboardingStatus)
-  const dismiss = useMutation(api.users.dismissOnboarding)
+  const status = useApi("users.onboardingStatus", {})
+  const dismiss = useRpc("users.dismissOnboarding")
 
   if (!status) return null
   const doneCount = STEPS.filter((s) => status[s.key]).length
@@ -49,7 +48,7 @@ export function GettingStarted() {
 
   const close = async () => {
     try {
-      await dismiss()
+      await dismiss({})
     } catch {
       toast.error("Couldn't hide it. Try again.")
     }

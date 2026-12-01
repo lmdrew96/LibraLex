@@ -1,11 +1,11 @@
-import type { AddResult } from "@/convex/shelfAdd"
-import { OWNERSHIP_LABELS, type StoredOwnership } from "@/lib/types"
+import type { AddResult } from "@/lib/server/books"
+import { OWNERSHIP_LABELS, type Ownership } from "@/lib/types"
 
-const shelfName = (o: StoredOwnership): string =>
+const shelfName = (o: Ownership): string =>
   o === "owned" ? "your shelf" : o === "wishlist" ? "your wishlist" : "your history"
 
 /**
- * Toast copy for an add. Adds dedupe server-side (convex/shelfAdd.ts), so an
+ * Toast copy for an add. Adds dedupe server-side (lib/server/books.ts), so an
  * add can also mean "already there" or "moved from another shelf" — say which.
  * `addedMessage` is the caller's own wording for a genuinely new book.
  */

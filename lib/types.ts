@@ -1,19 +1,15 @@
-// Shared front-end types. The canonical stored-book shape is Convex's generated
-// Doc<"books"> — import that where you need a saved record. These types cover the
-// pre-save search payload and the small string unions reused across the UI.
+// Shared front-end types. The canonical stored-book shape is lib/server/books.ts
+// `Book` (what the API returns). These types cover the pre-save search payload
+// and the small string unions reused across the UI.
 
-import type { Doc } from "@/convex/_generated/dataModel"
+import type { Book } from "@/lib/server/books"
 
-export type Ownership = "owned" | "wishlist" | "none"
-/** What a stored book can still say: "library" is the retired loans shelf, kept in
- *  the schema only until migrations:libraryToNone has run on every deployment. */
-export type StoredOwnership = Ownership | "library"
-export type ReadStatus = "unread" | "reading" | "read"
+export type { Ownership, ReadStatus } from "@/lib/server/books"
+import type { Ownership, ReadStatus } from "@/lib/server/books"
 
-/** A stored book plus its resolved cover URL. The book queries resolve an
- *  uploaded `coverStorageId` to a servable `coverUrl`; surfaces that render the
- *  owner's own books use this so a custom cover shows everywhere consistently. */
-export type BookWithCover = Doc<"books"> & { coverUrl?: string }
+/** A stored book as the API returns it, with `coverUrl` resolved for an
+ *  uploaded cover, so a custom cover shows everywhere consistently. */
+export type BookWithCover = Book
 
 /** A normalized result from the book search service (`/api/search`). */
 export type BookSearchResult = {
@@ -29,14 +25,13 @@ export type BookSearchResult = {
 
 /** A fully enriched, cacheable book record — search-result fields plus the merged
  *  enrichment (`description`, `categories`, `subjects`) the enrich-once pipeline
- *  (`convex/enrich.ts`, run server-side by `convex/shelfAdd.ts`) writes to Convex so the detail view renders
+ *  (`lib/core/enrich.ts`, run server-side by `lib/server/books.ts`) writes to D1 so the detail view renders
  *  with no external calls. Defined in the engine, re-exported here for the UI. */
 export type { EnrichedBook } from "@/lib/core/enrich"
 
-export const OWNERSHIP_LABELS: Record<StoredOwnership, string> = {
+export const OWNERSHIP_LABELS: Record<Ownership, string> = {
   owned: "Owned",
   wishlist: "Wishlist",
-  library: "Don't own", // legacy loans shelf — reads as Don't own until migrated
   none: "Don't own",
 }
 

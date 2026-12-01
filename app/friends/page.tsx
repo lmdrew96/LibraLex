@@ -2,13 +2,11 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { useMutation, useQuery } from "convex/react"
+import { useApi, useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { Check, ChevronRight, Copy, Link2, UserPlus, Users, X } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import { userMessage } from "@/lib/errors"
 import { undoToast } from "@/lib/undo-toast"
-import type { Id } from "@/convex/_generated/dataModel"
 import { AppShell } from "@/components/app-shell"
 import { EmptyState } from "@/components/empty-state"
 import { FriendAvatar } from "@/components/friend-avatar"
@@ -17,14 +15,14 @@ import { useConfirm } from "@/components/ui/confirm-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function FriendsPage() {
-  const profile = useQuery(api.users.getMyProfile)
-  const friends = useQuery(api.friends.getFriends)
-  const incoming = useQuery(api.friends.getIncomingRequests)
-  const outgoing = useQuery(api.friends.getOutgoingRequests)
+  const profile = useApi("users.getMyProfile", {})
+  const friends = useApi("friends.getFriends", {})
+  const incoming = useApi("friends.getIncomingRequests", {})
+  const outgoing = useApi("friends.getOutgoingRequests", {})
 
-  const respond = useMutation(api.friends.respondToRequest)
-  const remove = useMutation(api.friends.removeFriend)
-  const sendRequest = useMutation(api.friends.sendRequestByCode)
+  const respond = useRpc("friends.respondToRequest")
+  const remove = useRpc("friends.removeFriend")
+  const sendRequest = useRpc("friends.sendRequestByCode")
 
   const { confirm, confirmDialog } = useConfirm()
   const [code, setCode] = useState("")
@@ -67,7 +65,7 @@ export default function FriendsPage() {
     }
   }
 
-  const accept = async (friendshipId: Id<"friendships">) => {
+  const accept = async (friendshipId: string) => {
     try {
       await respond({ friendshipId, accept: true })
       toast.success("Friend added.")
@@ -87,7 +85,7 @@ export default function FriendsPage() {
     })
   const pendingIncoming = incoming?.filter((req) => !declined.has(req.friendshipId))
 
-  const decline = (friendshipId: Id<"friendships">, name: string): void => {
+  const decline = (friendshipId: string, name: string): void => {
     setDeclinedFlag(friendshipId, true)
     undoToast({
       message: `Declined ${name}'s request.`,
@@ -98,7 +96,7 @@ export default function FriendsPage() {
   }
 
   // Withdraw a request I sent (removeFriend deletes the pending row too).
-  const cancelRequest = async (friendshipId: Id<"friendships">, name: string) => {
+  const cancelRequest = async (friendshipId: string, name: string) => {
     try {
       await remove({ friendshipId })
       toast.success(`Cancelled your request to ${name}.`)
@@ -107,7 +105,7 @@ export default function FriendsPage() {
     }
   }
 
-  const unfriend = async (friendshipId: Id<"friendships">, name: string) => {
+  const unfriend = async (friendshipId: string, name: string) => {
     if (
       !(await confirm({
         title: `Remove ${name}?`,

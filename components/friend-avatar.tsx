@@ -14,7 +14,7 @@ const initials = (name: string): string =>
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("") || "?"
 
-/** A friend's avatar — Clerk image when present, brand-gradient initials otherwise. */
+/** A friend's avatar — profile image when present, brand-gradient initials otherwise. */
 export function FriendAvatar({
   name,
   avatarUrl,

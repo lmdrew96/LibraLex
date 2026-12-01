@@ -4,7 +4,7 @@ import { groupSameBooks } from "@/lib/core/bookIdentity"
 // book, so large-print / audio editions of the same book don't render as separate
 // rows. Used on every surface that shows catalog or shelf lists — search results,
 // author page, genre carousels, wishlist. "Same book" is the app-wide rule in
-// convex/bookIdentity.ts (any shared volume id / ISBN / title + author); this file
+// lib/core/bookIdentity.ts (any shared volume id / ISBN / title + author); this file
 // only picks each group's best representative.
 
 export type EditionLike = {

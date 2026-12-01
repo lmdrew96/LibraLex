@@ -2,12 +2,10 @@
 
 import { type ReactNode, useState } from "react"
 import Link from "next/link"
-import { useMutation, useQuery } from "convex/react"
+import { useApi, useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { Check, Send, Users } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import { userMessage } from "@/lib/errors"
-import type { Id } from "@/convex/_generated/dataModel"
 import { cn } from "@/lib/utils"
 import { BookCover } from "@/components/book-cover"
 import { FriendAvatar } from "@/components/friend-avatar"
@@ -20,9 +18,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 
-// The bibliographic snapshot a rec carries. Accepts a stored Doc<"books"> or a
+// The bibliographic snapshot a rec carries. Accepts a stored Book or a
 // SharedBook from a friend's shelf — both structurally satisfy this. coverUrl is
-// for the dialog's own preview; coverStorageId rides along to the rec so the
+// for the dialog's own preview; coverKey rides along to the rec so the
 // recipient sees your uploaded cover (present only when recommending your own book).
 export type RecommendableBook = {
   title: string
@@ -31,7 +29,7 @@ export type RecommendableBook = {
   coverId?: number
   coverUrlFallback?: string
   coverUrl?: string
-  coverStorageId?: Id<"_storage">
+  coverKey?: string
   workKey?: string
   firstPublishYear?: number
   pageCount?: number
@@ -44,8 +42,8 @@ export function RecommendDialog({
   book: RecommendableBook
   trigger: ReactNode
 }) {
-  const friends = useQuery(api.friends.getFriends)
-  const sendRec = useMutation(api.recs.sendRec)
+  const friends = useApi("friends.getFriends", {})
+  const sendRec = useRpc("recs.sendRec")
 
   const [open, setOpen] = useState(false)
   const [toUserId, setToUserId] = useState<string | null>(null)
@@ -76,7 +74,7 @@ export function RecommendDialog({
         isbn: book.isbn,
         coverId: book.coverId,
         coverUrlFallback: book.coverUrlFallback,
-        coverStorageId: book.coverStorageId,
+        coverKey: book.coverKey,
         workKey: book.workKey,
         firstPublishYear: book.firstPublishYear,
         pageCount: book.pageCount,

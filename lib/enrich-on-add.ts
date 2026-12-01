@@ -1,6 +1,6 @@
 // Shared addBook argument builder for the add-book dialog and off-shelf picks.
-// Enrichment (description, subjects, embedding) happens server-side after the
-// add — see convex/shelfAdd.ts — so no surface needs to enrich on its own.
+// Enrichment (description, subjects, cover) happens server-side after the
+// add — see lib/server/books.ts — so no surface needs to enrich on its own.
 
 // The candidate fields addBook can use. A raw search result and a
 // friend's shelf book both satisfy this; subjects are optional (only some sources

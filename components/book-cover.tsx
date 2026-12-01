@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 type CoverSize = "S" | "M" | "L"
 
 type BookCoverProps = {
-  coverUrl?: string // user-uploaded cover (Convex storage) — takes precedence over all
+  coverUrl?: string // user-uploaded cover (R2, via /api/covers) — takes precedence over all
   coverUrlFallback?: string
   title: string
   size?: CoverSize

@@ -3,11 +3,10 @@
 import { use, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useConvexAuth, useMutation } from "convex/react"
+import { useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { UserPlus } from "lucide-react"
-import type { FunctionReturnType } from "convex/server"
-import { api } from "@/convex/_generated/api"
+import type { ApiResult } from "@/lib/server/api"
 import { userMessage } from "@/lib/errors"
 import { AppShell } from "@/components/app-shell"
 import { FriendAvatar } from "@/components/friend-avatar"
@@ -20,25 +19,20 @@ export default function AddByCodePage({
   params: Promise<{ code: string }>
 }) {
   const { code } = use(params)
-  const lookup = useMutation(api.users.lookupProfileByCode)
+  const lookup = useRpc("users.lookupProfileByCode")
   // The lookup already spent this visit's friend-code token, so the send goes
   // to the resolved profile instead of re-spending one on the code.
-  const sendRequest = useMutation(api.friends.sendRequestToUser)
+  const sendRequest = useRpc("friends.sendRequestToUser")
   const router = useRouter()
   const [sending, setSending] = useState(false)
   // undefined = looking up, null = no match. The lookup is a rate-limited
   // mutation, so it runs once per code (the ref guards StrictMode's double effect).
-  const [profile, setProfile] = useState<FunctionReturnType<
-    typeof api.users.lookupProfileByCode
-  > | undefined>(undefined)
+  const [profile, setProfile] = useState<ApiResult<"users.lookupProfileByCode"> | undefined>(undefined)
   const [lookupError, setLookupError] = useState<string | null>(null)
   const lookedUp = useRef<string | null>(null)
-  // Wait for Convex to hold the Clerk token — on a fresh load (the usual way a
-  // share link arrives) an early lookup goes out unauthenticated and fails.
-  const { isAuthenticated } = useConvexAuth()
 
   useEffect(() => {
-    if (!isAuthenticated || lookedUp.current === code) return
+    if (lookedUp.current === code) return
     lookedUp.current = code
     lookup({ code })
       .then(setProfile)
@@ -46,7 +40,7 @@ export default function AddByCodePage({
         setLookupError(userMessage(err, "Couldn't look up that code."))
         setProfile(null)
       })
-  }, [code, lookup, isAuthenticated])
+  }, [code, lookup])
 
   const send = async () => {
     if (sending || !profile) return

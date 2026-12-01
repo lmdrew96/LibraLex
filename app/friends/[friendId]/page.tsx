@@ -2,11 +2,9 @@
 
 import { use, useMemo } from "react"
 import Link from "next/link"
-import { useQuery } from "convex/react"
+import { useApi } from "@/lib/api"
 import { ArrowLeft, Users } from "lucide-react"
-import { api } from "@/convex/_generated/api"
-import type { Id } from "@/convex/_generated/dataModel"
-import type { SharedBook } from "@/convex/shelf"
+import type { SharedBook } from "@/lib/server/social"
 import { useUrlParam } from "@/lib/use-url-param"
 import { cn } from "@/lib/utils"
 import { AppShell } from "@/components/app-shell"
@@ -37,8 +35,8 @@ export default function FriendShelfPage({
   params: Promise<{ friendId: string }>
 }) {
   const { friendId } = use(params)
-  const shelf = useQuery(api.shelf.getFriendShelf, {
-    friendId: friendId as Id<"users">,
+  const shelf = useApi("shelf.getFriendShelf", {
+    friendId: friendId as string,
   })
   const [tab, setTab] = useUrlParam<Tab>("view", TAB_KEYS, "owned")
   const [historyTab, setHistoryTab] = useUrlParam<HistoryTab>("tab", HISTORY_KEYS, "reading")

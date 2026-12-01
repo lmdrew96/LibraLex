@@ -1,9 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { useMutation } from "convex/react"
+import { useRpc } from "@/lib/api"
 import { toast } from "sonner"
-import { api } from "@/convex/_generated/api"
 import { addResultMessage } from "@/lib/add-result"
 import type { BookSearchResult } from "@/lib/types"
 import { collapseEditions } from "@/lib/collapse-editions"
@@ -68,7 +67,7 @@ export function BookResultList({ results }: { results: BookSearchResult[] }) {
 // Footer for the info dialog: a one-tap add onto the shelf or wishlist, so reading
 // about a book and keeping it aren't separate trips.
 function AddActions({ book }: { book: BookSearchResult }) {
-  const addBook = useMutation(api.books.addBook)
+  const addBook = useRpc("books.addBook")
   const [busy, setBusy] = useState<"owned" | "wishlist" | "none" | null>(null)
   const [added, setAdded] = useState<"owned" | "wishlist" | "none" | null>(null)
 

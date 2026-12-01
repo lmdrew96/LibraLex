@@ -1,7 +1,7 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare"
 
 // No incrementalCache override: there's no ISR here, every page is live
-// Clerk-gated Convex data.
+// session-gated D1 data.
 const config = defineCloudflareConfig()
 
 // `pnpm build` is the OpenNext build, so Workers Builds' default command

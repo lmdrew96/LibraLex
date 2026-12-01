@@ -3,12 +3,10 @@
 import { use, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react"
+import { ApiError, removeCover, uploadCover, useApi, useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { ArrowLeft, ImagePlus, Loader2, RefreshCw, Share2, Star, Trash2 } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import type { CatalogCorrection } from "@/lib/core/catalogCorrection"
-import type { Id } from "@/convex/_generated/dataModel"
 import type { BookInfo as BookInfoData, BookWithCover, Ownership, ReadStatus } from "@/lib/types"
 import { OWNERSHIP_LABELS, READ_STATUS_LABELS } from "@/lib/types"
 import { finishDateInputValue, fromDateInput, toDateInput } from "@/lib/dates"
@@ -30,20 +28,16 @@ const OWNERSHIPS: Ownership[] = ["owned", "wishlist", "none"]
 
 export default function BookDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
-  // Skip until Convex has the Clerk token: unauthenticated, getBook returns null,
-  // which would flash "This book isn't here anymore" before the real page.
-  const { isAuthenticated } = useConvexAuth()
-  const book = useQuery(api.books.getBook, isAuthenticated ? { id: id as Id<"books"> } : "skip")
+  const book = useApi("books.getBook", { id })
   // Anonymous cross-user average for this title — keyed by the same identity the
   // recommender dedupes on. Skips until the book (its workKey/isbn) has loaded.
-  const community = useQuery(
-    api.books.communityRating,
+  const community = useApi("books.communityRating",
     book ? { workKey: book.workKey, isbn: book.isbn } : "skip",
   )
 
-  const updateBook = useMutation(api.books.updateBook)
-  const deleteBook = useMutation(api.books.deleteBook)
-  const refetch = useAction(api.books.refetchMetadata)
+  const updateBook = useRpc("books.updateBook")
+  const deleteBook = useRpc("books.deleteBook")
+  const refetch = useRpc("books.refetchMetadata")
   const router = useRouter()
   const { confirm, confirmDialog } = useConfirm()
 
@@ -464,18 +458,15 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
   )
 }
 
-// Optional user-uploaded cover. Picks an image, POSTs it to a Convex upload URL,
-// then attaches the returned storageId to the book. The live query swaps the
-// cover in automatically. "Remove" reverts to the auto-fetched cover.
+// Optional user-uploaded cover. Picks an image and POSTs it to the book's cover
+// route (stored in R2); the book query refreshes after. "Remove" reverts to the
+// auto-fetched cover.
 const MAX_COVER_BYTES = 5 * 1024 * 1024 // 5 MB
 
 function CoverControls({ book }: { book: BookWithCover }) {
-  const generateUploadUrl = useMutation(api.books.generateCoverUploadUrl)
-  const setBookCover = useMutation(api.books.setBookCover)
-  const removeBookCover = useMutation(api.books.removeBookCover)
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
-  const hasCustom = book.coverStorageId !== undefined
+  const hasCustom = book.coverKey !== undefined
 
   const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -491,18 +482,10 @@ function CoverControls({ book }: { book: BookWithCover }) {
     }
     setBusy(true)
     try {
-      const uploadUrl = await generateUploadUrl()
-      const res = await fetch(uploadUrl, {
-        method: "POST",
-        headers: { "Content-Type": file.type },
-        body: file,
-      })
-      if (!res.ok) throw new Error("upload failed")
-      const { storageId } = (await res.json()) as { storageId: Id<"_storage"> }
-      await setBookCover({ id: book._id, storageId })
+      await uploadCover(book._id, file)
       toast.success("Cover updated.")
-    } catch {
-      toast.error("Couldn't upload that cover. Try again.")
+    } catch (err) {
+      toast.error(err instanceof ApiError && err.status === 400 ? err.message : "Couldn't upload that cover. Try again.")
     } finally {
       setBusy(false)
     }
@@ -511,7 +494,7 @@ function CoverControls({ book }: { book: BookWithCover }) {
   const onRemove = async () => {
     setBusy(true)
     try {
-      await removeBookCover({ id: book._id })
+      await removeCover(book._id)
       toast.success("Reverted to the default cover.")
     } catch {
       toast.error("Couldn't remove the cover.")

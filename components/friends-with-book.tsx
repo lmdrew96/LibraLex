@@ -1,9 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useQuery } from "convex/react"
-import { api } from "@/convex/_generated/api"
-import type { Id } from "@/convex/_generated/dataModel"
+import { useApi } from "@/lib/api"
 import { FriendAvatar } from "@/components/friend-avatar"
 
 type FriendCopy = {
@@ -23,8 +21,8 @@ const relation = (f: FriendCopy): string =>
 
 /** "Trae has this" on a book page: friends with the same book (shelf.friendsWithBook).
  *  The only place friends' books show up outside their own shelves. */
-export function FriendsWithBook({ bookId }: { bookId: Id<"books"> }) {
-  const friends = useQuery(api.shelf.friendsWithBook, { bookId })
+export function FriendsWithBook({ bookId }: { bookId: string }) {
+  const friends = useApi("shelf.friendsWithBook", { bookId })
   if (!friends || friends.length === 0) return null
   return (
     <ul className="mt-4 flex flex-col gap-1.5" aria-label="Friends with this book">

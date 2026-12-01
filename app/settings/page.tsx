@@ -1,17 +1,16 @@
 "use client"
 
 import { useState } from "react"
-import { useAction, useMutation, useQuery } from "convex/react"
+import { useApi, useRpc } from "@/lib/api"
 import { toast } from "sonner"
-import { Bot, Copy, Download, Eye, History, Loader2, Palette, RefreshCw, Share, ShieldAlert, Trash2 } from "lucide-react"
-import { api } from "@/convex/_generated/api"
+import { Bot, Copy, Download, Eye, History, Loader2, Palette, RefreshCw, Share, ShieldAlert, Trash2, UserRound } from "lucide-react"
 import { userMessage } from "@/lib/errors"
 import { useInstallPrompt } from "@/lib/pwa"
 import type { Ownership } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 // The three ownership shelves a friend can browse — drives the "What friends can
-// see" toggles. Keys mirror the server union (convex/users.SHELF_VALUES); labels
+// see" toggles. Keys mirror the server union (lib/server/api.ts ownership enum); labels
 // are friendlier than OWNERSHIP_LABELS for this "what others see" framing.
 const FRIEND_SHELVES: { key: Ownership; label: string }[] = [
   { key: "owned", label: "Owned" },
@@ -19,18 +18,19 @@ const FRIEND_SHELVES: { key: Ownership; label: string }[] = [
   { key: "none", label: "Don't own (read elsewhere)" },
 ]
 import { AppShell } from "@/components/app-shell"
+import { DisplayNameForm } from "@/components/display-name-form"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { useConfirm } from "@/components/ui/confirm-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function SettingsPage() {
-  const token = useQuery(api.mcpAuth.getMyMcpToken)
-  const generate = useAction(api.mcpAuth.generateMcpToken)
-  const revoke = useMutation(api.mcpAuth.revokeMcpToken)
-  const undateReadBooks = useMutation(api.books.undateReadBooks)
-  const profile = useQuery(api.users.getMyProfile)
-  const setHiddenShelves = useMutation(api.users.setHiddenShelves)
+  const token = useApi("mcpAuth.getMyMcpToken", {})
+  const generate = useRpc("mcpAuth.generateMcpToken")
+  const revoke = useRpc("mcpAuth.revokeMcpToken")
+  const undateReadBooks = useRpc("books.undateReadBooks")
+  const profile = useApi("users.getMyProfile", {})
+  const setHiddenShelves = useRpc("users.setHiddenShelves")
   const { confirm, confirmDialog } = useConfirm()
   const { state: installState, install } = useInstallPrompt()
   const [busy, setBusy] = useState(false)
@@ -39,10 +39,7 @@ export default function SettingsPage() {
   // only lives while a save is in flight; once it settles the live profile value
   // takes over again, so a change made on another device shows up without a reload.
   const [hiddenDraft, setHiddenDraft] = useState<Ownership[] | null>(null)
-  // A legacy "library" entry (the retired loans shelf) is dropped here, so the next
-  // save stores only real shelves.
-  const hiddenShelves =
-    hiddenDraft ?? (profile?.hiddenShelves ?? []).filter((s): s is Ownership => s !== "library")
+  const hiddenShelves = hiddenDraft ?? profile?.hiddenShelves ?? []
 
   const toggleShelf = async (shelf: Ownership) => {
     const next = hiddenShelves.includes(shelf)
@@ -59,8 +56,8 @@ export default function SettingsPage() {
   }
 
   // Build the link from the app's own origin (libra.adhdesigns.dev in prod). A
-  // Next rewrite proxies /mcp/* to the Convex HTTP-actions endpoint, so the URL we
-  // hand to Claude stays on-brand instead of exposing the raw …convex.site host.
+  // The /mcp/<token> route (app/mcp/[token]/route.ts) serves the MCP door on our
+  // own origin.
   const origin = typeof window !== "undefined" ? window.location.origin : ""
   const mcpUrl = token ? `${origin}/mcp/${token}` : ""
 
@@ -153,6 +150,19 @@ export default function SettingsPage() {
         <h1 className="text-3xl font-semibold">Settings</h1>
         <p className="mt-1 text-teal">Personalize your shelf and connect it to Claude.</p>
       </div>
+
+      <section className="mb-5 rounded-[24px] border border-lavender bg-card p-5">
+        <div className="mb-1 flex items-center gap-2">
+          <UserRound className="h-5 w-5 text-teal" />
+          <h2 className="text-sm font-semibold text-teal">Your name</h2>
+        </div>
+        <p className="mb-4 max-w-prose text-sm text-teal/90">What friends see on your shelf and on books you send them.</p>
+        {profile === undefined ? (
+          <Skeleton className="h-11 w-full max-w-sm rounded-xl" />
+        ) : (
+          <DisplayNameForm current={profile?.displayName ?? ""} />
+        )}
+      </section>
 
       <section className="mb-5 rounded-[24px] border border-lavender bg-card p-5">
         <div className="mb-1 flex items-center gap-2">

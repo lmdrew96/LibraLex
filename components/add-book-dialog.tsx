@@ -1,10 +1,9 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { useMutation } from "convex/react"
+import { useRpc } from "@/lib/api"
 import { toast } from "sonner"
 import { ArrowLeft, BookPlus, Loader2, ScanBarcode, Search } from "lucide-react"
-import { api } from "@/convex/_generated/api"
 import type { BookSearchResult, Ownership } from "@/lib/types"
 import { bookArgs } from "@/lib/enrich-on-add"
 import { addResultMessage } from "@/lib/add-result"
@@ -32,7 +31,7 @@ export function AddBookDialog({
   // phones (label returns at sm+) — used in the header, where space is tight.
   compact?: boolean
 }) {
-  const addBook = useMutation(api.books.addBook)
+  const addBook = useRpc("books.addBook")
 
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<Step>("search")
@@ -128,7 +127,7 @@ export function AddBookDialog({
     const title = selected.title
     // "Don't own" is added straight to your reading history.
     const extra = ownership === "none" ? { readStatus: "read" as const } : {}
-    // Close optimistically — Convex's live query lands the book on the shelf.
+    // Close optimistically — the shelf query refreshes after the write.
     handleOpenChange(false)
     try {
       const result = await addBook({ ...bookArgs(selected), ownership, ...extra })
