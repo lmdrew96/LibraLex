@@ -8,7 +8,6 @@ import { api } from "@/convex/_generated/api"
 import type { BookSearchResult, Ownership } from "@/lib/types"
 import { bookArgs } from "@/lib/enrich-on-add"
 import { addResultMessage } from "@/lib/add-result"
-import { defaultDueDate, dueLabel, fromDateInput, loanDatesError, toDateInput } from "@/lib/loans"
 import { useBookSearch } from "@/lib/use-book-search"
 import { BarcodeScanner } from "@/components/barcode-scanner"
 import { BookCover } from "@/components/book-cover"
@@ -43,9 +42,6 @@ export function AddBookDialog({
 
   // selection + library checkout state
   const [selected, setSelected] = useState<BookSearchResult | null>(null)
-  const [libraryMode, setLibraryMode] = useState(false)
-  const [checkoutInput, setCheckoutInput] = useState(toDateInput(Date.now()))
-  const [dueInput, setDueInput] = useState(toDateInput(defaultDueDate()))
   const [saving, setSaving] = useState(false)
 
   // manual-entry fields
@@ -65,9 +61,6 @@ export function AddBookDialog({
     setStep("search")
     setQuery("")
     setSelected(null)
-    setLibraryMode(false)
-    setCheckoutInput(toDateInput(Date.now()))
-    setDueInput(toDateInput(defaultDueDate()))
     setMTitle("")
     setMAuthor("")
     setMYear("")
@@ -84,9 +77,6 @@ export function AddBookDialog({
 
   const pick = (book: BookSearchResult) => {
     setSelected(book)
-    setLibraryMode(false)
-    setCheckoutInput(toDateInput(Date.now()))
-    setDueInput(toDateInput(defaultDueDate()))
     setStep("ownership")
   }
 
@@ -134,31 +124,16 @@ export function AddBookDialog({
 
   const save = async (ownership: Ownership) => {
     if (!selected || saving) return
-    if (ownership === "library" && loanDatesError(checkoutInput, dueInput)) return
     setSaving(true)
     const title = selected.title
-    const extra =
-      ownership === "library"
-        ? {
-            checkoutDate: fromDateInput(checkoutInput),
-            dueDate: fromDateInput(dueInput),
-          }
-        : // "Don't own" is added straight to your reading history.
-          ownership === "none"
-          ? { readStatus: "read" as const }
-          : {}
+    // "Don't own" is added straight to your reading history.
+    const extra = ownership === "none" ? { readStatus: "read" as const } : {}
     // Close optimistically — Convex's live query lands the book on the shelf.
     handleOpenChange(false)
     try {
       const result = await addBook({ ...bookArgs(selected), ownership, ...extra })
       const where =
-        ownership === "owned"
-          ? "your shelf"
-          : ownership === "wishlist"
-            ? "your wishlist"
-            : ownership === "none"
-              ? "your history"
-              : "your loans"
+        ownership === "owned" ? "your shelf" : ownership === "wishlist" ? "your wishlist" : "your history"
       toast.success(addResultMessage(result, `Added “${title}” to ${where}.`))
     } catch {
       toast.error(`Couldn't add “${title}”. Try again.`)
@@ -256,16 +231,6 @@ export function AddBookDialog({
           {step === "ownership" && selected && (
             <OwnershipStep
               book={selected}
-              libraryMode={libraryMode}
-              setLibraryMode={setLibraryMode}
-              checkoutInput={checkoutInput}
-              setCheckoutInput={(v) => {
-                setCheckoutInput(v)
-                // Only re-derive the due date from a real date (a cleared input is "").
-                if (v) setDueInput(toDateInput(defaultDueDate(fromDateInput(v))))
-              }}
-              dueInput={dueInput}
-              setDueInput={setDueInput}
               saving={saving}
               onSave={save}
             />
@@ -412,26 +377,13 @@ function SearchStep({
 // ── Step: ownership ─────────────────────────────────────────────────────────
 function OwnershipStep({
   book,
-  libraryMode,
-  setLibraryMode,
-  checkoutInput,
-  setCheckoutInput,
-  dueInput,
-  setDueInput,
   saving,
   onSave,
 }: {
   book: BookSearchResult
-  libraryMode: boolean
-  setLibraryMode: (v: boolean) => void
-  checkoutInput: string
-  setCheckoutInput: (v: string) => void
-  dueInput: string
-  setDueInput: (v: string) => void
   saving: boolean
   onSave: (ownership: Ownership) => void
 }) {
-  const dateError = libraryMode ? loanDatesError(checkoutInput, dueInput) : null
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
@@ -447,60 +399,17 @@ function OwnershipStep({
         </div>
       </div>
 
-      {!libraryMode ? (
-        <div className="flex flex-col gap-2.5">
-          <Button variant="primary" size="md" className="w-full" disabled={saving} onClick={() => onSave("owned")}>
-            I own this
-          </Button>
-          <Button variant="calm" size="md" className="w-full" disabled={saving} onClick={() => onSave("wishlist")}>
-            Add to wishlist
-          </Button>
-          <Button variant="outline" size="md" className="w-full" disabled={saving} onClick={() => onSave("none")}>
-            I&apos;ve read it (don&apos;t own a copy)
-          </Button>
-          <Button variant="outline" size="md" className="w-full" disabled={saving} onClick={() => setLibraryMode(true)}>
-            Borrowed from the library
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4 rounded-2xl border border-lavender bg-card p-4">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium text-teal">Checked out</span>
-              <input
-                type="date"
-                value={checkoutInput}
-                onChange={(e) => setCheckoutInput(e.target.value)}
-                className="h-11 rounded-xl border border-lavender bg-surface px-3 text-ink focus:border-teal focus:outline-none"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium text-teal">Due back</span>
-              <input
-                type="date"
-                value={dueInput}
-                onChange={(e) => setDueInput(e.target.value)}
-                className="h-11 rounded-xl border border-lavender bg-surface px-3 text-ink focus:border-teal focus:outline-none"
-              />
-            </label>
-          </div>
-          {dateError ? (
-            <p role="alert" className="text-sm font-medium text-ink">
-              {dateError}
-            </p>
-          ) : (
-            <p className="text-sm text-teal">{dueLabel(fromDateInput(dueInput))} · 3-week default, editable.</p>
-          )}
-          <Button
-            variant="primary"
-            className="w-full"
-            disabled={saving || dateError !== null}
-            onClick={() => onSave("library")}
-          >
-            Add to library loans
-          </Button>
-        </div>
-      )}
+      <div className="flex flex-col gap-2.5">
+        <Button variant="primary" size="md" className="w-full" disabled={saving} onClick={() => onSave("owned")}>
+          I own this
+        </Button>
+        <Button variant="calm" size="md" className="w-full" disabled={saving} onClick={() => onSave("wishlist")}>
+          Add to wishlist
+        </Button>
+        <Button variant="outline" size="md" className="w-full" disabled={saving} onClick={() => onSave("none")}>
+          I&apos;ve read it (don&apos;t own a copy)
+        </Button>
+      </div>
     </div>
   )
 }

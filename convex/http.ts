@@ -4,7 +4,6 @@ import { httpAction } from "./_generated/server"
 import { internal } from "./_generated/api"
 import type { ActionCtx } from "./_generated/server"
 import { fetchVolumesByQuery, type GoogleVolume } from "./googleBooks"
-import { LOAN_PERIOD_DAYS } from "./util"
 
 /**
  * LibraLex's MCP door — lets Claude siblings (Coru on claude.ai, Cody in the CLI,
@@ -53,13 +52,13 @@ const TOOLS = [
   {
     name: "list_books",
     description:
-      "List the user's books, optionally filtered. Each book: title, authors, ownership (owned|wishlist|library|none, where none = read but not owned), readStatus (unread|reading|read), year, pages, rating, isbn. Use the filters to answer 'what do I own?', 'what have I finished?', etc.",
+      "List the user's books, optionally filtered. Each book: title, authors, ownership (owned|wishlist|none, where none = read but not owned), readStatus (unread|reading|read), year, pages, rating, isbn. Use the filters to answer 'what do I own?', 'what have I finished?', etc.",
     inputSchema: {
       type: "object",
       properties: {
         ownership: {
           type: "string",
-          enum: ["owned", "wishlist", "library", "none"],
+          enum: ["owned", "wishlist", "none"],
           description: "Only books on this shelf. 'none' = read/encountered but not owned.",
         },
         readStatus: {
@@ -83,15 +82,9 @@ const TOOLS = [
     inputSchema: { type: "object", properties: {} },
   },
   {
-    name: "active_loans",
-    description:
-      "Active library loans (not yet returned), soonest due first. Each carries dueDate, dueInDays, and an overdue flag, so you can answer 'what's due soon?' / 'anything overdue?'.",
-    inputSchema: { type: "object", properties: {} },
-  },
-  {
     name: "add_to_wishlist",
     description:
-      "Add a book to the user's wishlist by title (optionally with author to disambiguate). Best-effort enriches with cover/year from Google Books. Idempotent across the whole shelf: a book already on the wishlist isn't duplicated. A copy the user owns or has on an active library loan stays where it is (the response says alreadyOnShelf with its ownership); a copy on another shelf (e.g. a returned loan or 'none') is moved to the wishlist instead of creating a second row.",
+      "Add a book to the user's wishlist by title (optionally with author to disambiguate). Best-effort enriches with cover/year from Google Books. Idempotent across the whole shelf: a book already on the wishlist isn't duplicated. A copy the user owns stays where it is (the response says alreadyOnShelf with its ownership); a copy on another shelf (e.g. 'none') is moved to the wishlist instead of creating a second row.",
     inputSchema: {
       type: "object",
       properties: {
@@ -104,7 +97,7 @@ const TOOLS = [
   {
     name: "add_book",
     description:
-      "Add a book to a specific shelf by title — use this (not add_to_wishlist) when the user owns it, is reading it, has read it, or borrowed it from the library. Set ownership and optionally readStatus. Best-effort enriches with cover/year from Google Books. Idempotent across the whole shelf: a book already on that shelf isn't duplicated, and a copy already on a DIFFERENT shelf is moved to this one (not duplicated) — moving onto 'library' starts a 3-week loan. An owned book or active loan is never moved to 'wishlist' or 'none': it stays put (alreadyOnShelf with its current ownership), though a readStatus of reading/read is still applied.",
+      "Add a book to a specific shelf by title — use this (not add_to_wishlist) when the user owns it, is reading it, or has read it (a library book or a friend's copy goes on 'none'). Set ownership and optionally readStatus. Best-effort enriches with cover/year from Google Books. Idempotent across the whole shelf: a book already on that shelf isn't duplicated, and a copy already on a DIFFERENT shelf is moved to this one (not duplicated). An owned book is never moved to 'wishlist' or 'none': it stays put (alreadyOnShelf with its current ownership), though a readStatus of reading/read is still applied.",
     inputSchema: {
       type: "object",
       properties: {
@@ -112,18 +105,14 @@ const TOOLS = [
         author: { type: "string", description: "Author name, to pick the right edition." },
         ownership: {
           type: "string",
-          enum: ["owned", "wishlist", "library", "none"],
+          enum: ["owned", "wishlist", "none"],
           description:
-            "Which shelf. 'owned' = on their shelf, 'library' = borrowed (starts a loan), 'wishlist' = want it, 'none' = read but don't own.",
+            "Which shelf. 'owned' = on their shelf, 'wishlist' = want it, 'none' = read but don't own (library books, borrowed copies, digital reads).",
         },
         readStatus: {
           type: "string",
           enum: ["unread", "reading", "read"],
           description: "Reading status. Defaults to 'unread'. Use 'reading' or 'read' when the user says so.",
-        },
-        libraryName: {
-          type: "string",
-          description: "For library adds: which library it's borrowed from.",
         },
       },
       required: ["title", "ownership"],
@@ -145,36 +134,6 @@ const TOOLS = [
         },
         rating: { type: "number", description: "Star rating, integer 1–5." },
         review: { type: "string", description: "Free-text review/notes." },
-      },
-      required: ["title"],
-    },
-  },
-  {
-    name: "return_loan",
-    description:
-      "Mark an active library loan as returned, by title. Only searches the user's current (un-returned) library loans. Use for 'I returned X', 'took X back to the library'.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        title: { type: "string", description: "Title of a book currently on loan." },
-        author: { type: "string", description: "Author, to disambiguate." },
-      },
-      required: ["title"],
-    },
-  },
-  {
-    name: "renew_loan",
-    description:
-      "Renew (extend) an active library loan, by title. Pushes the due date out by `days` from today (default 21, a standard loan period). Use for 'renew X', 'extend my loan on X'.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        title: { type: "string", description: "Title of a book currently on loan." },
-        author: { type: "string", description: "Author, to disambiguate." },
-        days: {
-          type: "number",
-          description: "How many days to extend from today. Defaults to 21. Convert weeks to days (2 weeks = 14).",
-        },
       },
       required: ["title"],
     },
@@ -258,7 +217,7 @@ const TOOLS = [
   {
     name: "reading_stats",
     description:
-      "The user's reading stats: books read all-time and this year, pages read, currently-reading and to-read counts, average rating + rating distribution, and shelf totals (owned/wishlist/active loans). Answers 'how's my reading year going?', 'how many books have I read?'.",
+      "The user's reading stats: books read all-time and this year, pages read, currently-reading and to-read counts, average rating + rating distribution, and shelf totals (owned/wishlist/don't own). Answers 'how's my reading year going?', 'how many books have I read?'.",
     inputSchema: { type: "object", properties: {} },
   },
 ] as const
@@ -286,16 +245,11 @@ const reqTitle = (args: Record<string, unknown>, tool: string): string => {
   return title
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
 
-// ── Loan date-math (TZ-aware) ────────────────────────────────────────────────
-// Convex runs in UTC, but "due in N days" is a calendar-day count on the USER'S
-// local zone — comparing a midnight-ish dueDate against a mid-day `now` in UTC
-// floors a 21-day gap to 20 at the timezone boundary. So we resolve each instant
-// to its civil (wall-clock) date in the user's stored zone, then diff those dates.
-// Mirrors lib/loans.daysUntilDue on the client. If the runtime lacks IANA tz data
-// (or no zone is stored), we fall back to UTC — still correct for same-zone-as-UTC
-// users and for any daytime checkout.
+// ── Calendar math (TZ-aware) ─────────────────────────────────────────────────
+// Convex runs in UTC, but "this year" is the USER'S calendar year, so instants
+// are resolved to civil (wall-clock) dates in their stored zone. If the runtime
+// lacks IANA tz data (or no zone is stored), we fall back to UTC.
 
 /** Civil date "YYYY-MM-DD" for `ms` in `tz`; UTC if tz is missing/unsupported.
  *  (Convex returns an absent optional as null, so accept that too.) */
@@ -335,14 +289,6 @@ const startOfYearIn = (year: number, tz?: string | null): number => {
   } catch {
     return utcMidnight
   }
-}
-
-/** Whole calendar days from `now` until `dueDate`, on the user's local day
- *  boundaries. Positive = days left, 0 = due today, negative = overdue. */
-const daysUntilDue = (dueDate: number, now: number, tz?: string | null): number => {
-  const due = Date.parse(`${civilDate(dueDate, tz)}T00:00:00Z`)
-  const today = Date.parse(`${civilDate(now, tz)}T00:00:00Z`)
-  return Math.round((due - today) / DAY_MS)
 }
 
 // ── Google Books enrichment for add_to_wishlist / add_book ───────────────────
@@ -503,7 +449,7 @@ async function dispatch(
     case "list_books": {
       const books = await ctx.runQuery(internal.mcpData.listBooksForUser, {
         userId,
-        ownership: asEnum(args.ownership, ["owned", "wishlist", "library", "none"] as const),
+        ownership: asEnum(args.ownership, ["owned", "wishlist", "none"] as const),
         readStatus: asEnum(args.readStatus, ["unread", "reading", "read"] as const),
       })
       return textContent({ count: books.length, books })
@@ -517,27 +463,6 @@ async function dispatch(
     case "wishlist": {
       const books = await ctx.runQuery(internal.mcpData.wishlistForUser, { userId })
       return textContent({ count: books.length, books })
-    }
-
-    case "active_loans": {
-      const loans = await ctx.runQuery(internal.mcpData.activeLoansForUser, { userId })
-      const tz = await ctx.runQuery(internal.mcpData.timeZoneForUser, { userId })
-      const now = Date.now()
-      const formatted = loans.map((l) => {
-        const dueInDays = l.dueDate !== undefined ? daysUntilDue(l.dueDate, now, tz) : undefined
-        return {
-          title: l.title,
-          authors: l.authors,
-          readStatus: l.readStatus,
-          libraryName: l.libraryName,
-          dueDate: l.dueDate !== undefined ? civilDate(l.dueDate, tz) : undefined,
-          dueInDays,
-          // Overdue once the due calendar day has passed — "due today" (0) is not
-          // overdue. Matches lib/loans.loanStatus on the client.
-          overdue: dueInDays !== undefined && dueInDays < 0,
-        }
-      })
-      return textContent({ count: formatted.length, loans: formatted })
     }
 
     case "add_to_wishlist": {
@@ -554,7 +479,7 @@ async function dispatch(
         result.status === "exists"
           ? result.ownership === "wishlist"
             ? { ok: true, alreadyOnWishlist: true, title: result.title }
-            : // Owned / active loan: kept on its shelf, not moved to the wishlist.
+            : // Owned: kept on its shelf, not moved to the wishlist.
               { ok: true, alreadyOnShelf: true, title: result.title, ownership: result.ownership }
           : result.status === "moved"
             ? { ok: true, moved: true, title: result.title, from: result.from, to: "wishlist" }
@@ -565,10 +490,9 @@ async function dispatch(
     case "add_book": {
       const title = reqTitle(args, "add_book")
       const author = optStr(args.author)
-      const ownership = asEnum(args.ownership, ["owned", "wishlist", "library", "none"] as const)
-      if (!ownership) throw new Error("add_book requires ownership (owned|wishlist|library|none)")
+      const ownership = asEnum(args.ownership, ["owned", "wishlist", "none"] as const)
+      if (!ownership) throw new Error("add_book requires ownership (owned|wishlist|none)")
       const readStatus = asEnum(args.readStatus, ["unread", "reading", "read"] as const)
-      const libraryName = optStr(args.libraryName)
       const found = await lookupBook(title, author)
       const book = found ?? { title, authors: author ? [author] : [] }
       const result = await ctx.runMutation(internal.mcpData.addBookForUser, {
@@ -576,7 +500,6 @@ async function dispatch(
         ...book,
         ownership,
         readStatus,
-        libraryName,
       })
       return textContent(
         result.status === "exists"
@@ -624,41 +547,6 @@ async function dispatch(
         review,
       })
       return textContent(result.status === "updated" ? { ok: true, ...result } : result)
-    }
-
-    case "return_loan": {
-      const title = reqTitle(args, "return_loan")
-      const author = optStr(args.author)
-      const result = await ctx.runMutation(internal.mcpData.returnLoanForUser, {
-        userId,
-        title,
-        author,
-      })
-      return textContent(result.status === "returned" ? { ok: true, ...result } : result)
-    }
-
-    case "renew_loan": {
-      const title = reqTitle(args, "renew_loan")
-      const author = optStr(args.author)
-      const days =
-        typeof args.days === "number" && args.days > 0 ? Math.round(args.days) : LOAN_PERIOD_DAYS
-      const now = Date.now()
-      const newDueDate = now + days * DAY_MS
-      const result = await ctx.runMutation(internal.mcpData.renewLoanForUser, {
-        userId,
-        title,
-        author,
-        newDueDate,
-      })
-      if (result.status !== "renewed") return textContent(result)
-      const tz = await ctx.runQuery(internal.mcpData.timeZoneForUser, { userId })
-      return textContent({
-        ok: true,
-        renewed: true,
-        title: result.title,
-        dueDate: civilDate(newDueDate, tz),
-        dueInDays: daysUntilDue(newDueDate, now, tz),
-      })
     }
 
     case "search_books": {

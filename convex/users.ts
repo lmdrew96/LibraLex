@@ -56,17 +56,17 @@ export const profileFor = async (
     .withIndex("by_userId", (q) => q.eq("userId", userId))
     .unique()
 
-// The four ownership shelves a friend can see. The single source of truth for the
+// The three ownership shelves a friend can see. The single source of truth for the
 // per-shelf privacy toggle (validator below + Settings UI label set).
-export const SHELF_VALUES = ["owned", "wishlist", "library", "none"] as const
+export const SHELF_VALUES = ["owned", "wishlist", "none"] as const
 export type Shelf = (typeof SHELF_VALUES)[number]
 const shelfValidator = v.union(...SHELF_VALUES.map((s) => v.literal(s)))
 
 /** The ownership shelves this profile keeps private, as a fast-lookup set. Absent
  *  field → empty set → everything visible. Every friend-facing read filters with
  *  this so the toggle is honored uniformly (shelf page, in-app picks, MCP recs). */
-export const hiddenShelfSet = (p: Doc<"users"> | null): Set<Shelf> =>
-  new Set((p?.hiddenShelves ?? []) as Shelf[])
+export const hiddenShelfSet = (p: Doc<"users"> | null): Set<string> =>
+  new Set(p?.hiddenShelves ?? [])
 
 // ── Queries ───────────────────────────────────────────────────────────────────
 
@@ -234,7 +234,7 @@ export const setFavoriteGenres = mutation({
 })
 
 // Save which ownership shelves are hidden from friends. The validator constrains
-// values to the four real shelves, so a malformed client can't store junk; an
+// values to the three real shelves, so a malformed client can't store junk; an
 // empty array means "show everything" (the default). Honored by getFriendShelf,
 // discover.friendCandidates, and the MCP recommender.
 export const setHiddenShelves = mutation({

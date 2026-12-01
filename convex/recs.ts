@@ -5,8 +5,7 @@ import { assertMaxLength, getUserId, requireUserId, TEXT_LIMITS } from "./util"
 import { areFriends } from "./friends"
 import { profileFor, toPublicProfile } from "./users"
 
-// Recommendations can only be added to your own shelf as owned or wishlist —
-// the library-loan path is checkout-specific and not meaningful for a rec.
+// Recommendations can only be added to your own shelf as owned or wishlist.
 const recOwnershipValidator = v.union(v.literal("owned"), v.literal("wishlist"))
 
 // ── Queries ───────────────────────────────────────────────────────────────────

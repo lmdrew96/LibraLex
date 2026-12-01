@@ -127,34 +127,23 @@ describe("moreLikeThisFromPool", () => {
 })
 
 describe("readNext", () => {
-  it("floats a soon-due library loan that also matches taste", () => {
-    const now = new Date(2025, 5, 15, 12).getTime()
+  it("ranks owned unread books by taste", () => {
     const lib = [
       book({ _id: "read", title: "Loved", subjects: ["fantasy"], readStatus: "read", rating: 5 }),
-      book({ _id: "owned", title: "Owned Fantasy", subjects: ["fantasy"], readStatus: "unread" }),
-      book({
-        _id: "loan",
-        title: "Due Soon Fantasy",
-        subjects: ["fantasy"],
-        readStatus: "unread",
-        ownership: "library",
-        dueDate: new Date(2025, 5, 17, 12).getTime(), // 2 days out
-      }),
+      book({ _id: "cook", title: "Owned Cookbook", subjects: ["cooking"], readStatus: "unread" }),
+      book({ _id: "fan", title: "Owned Fantasy", subjects: ["fantasy"], readStatus: "unread" }),
     ]
-    const picks = readNext(lib, now)
-    expect(picks[0].book._id).toBe("loan")
-    expect(picks[0].urgency).toBeGreaterThan(0)
+    expect(readNext(lib)[0].book._id).toBe("fan")
   })
 
-  it("only suggests books you have in hand (no wishlist, no returned loans)", () => {
-    const now = new Date(2025, 5, 15, 12).getTime()
+  it("only suggests books you have in hand (no wishlist, no Don't own)", () => {
     const lib = [
       book({ _id: "wish", title: "Wishlisted", ownership: "wishlist" }),
-      book({ _id: "gone", title: "Returned", ownership: "library", returned: true }),
+      book({ _id: "old", title: "Legacy loan", ownership: "library" }),
       book({ _id: "none", title: "Friend's copy", ownership: "none" }),
       book({ _id: "mine", title: "On my shelf" }),
     ]
-    expect(readNext(lib, now).map((p) => p.book._id)).toEqual(["mine"])
+    expect(readNext(lib).map((p) => p.book._id)).toEqual(["mine"])
   })
 })
 

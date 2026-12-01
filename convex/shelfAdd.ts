@@ -9,20 +9,23 @@ import { embedBookWithRetry } from "./embed"
 import { normalizeAuthors, normalizeSubjects, sanitizeYear } from "./normalize"
 import { embeddingFor, hasEmbedding, saveEmbedding } from "./bookEmbeddings"
 import { countTowardTaste } from "./tasteVector"
-import { assertMaxLength, LOAN_PERIOD_MS, TEXT_LIMITS } from "./util"
+import { assertMaxLength, TEXT_LIMITS } from "./util"
 
 // The ONE write path for putting a book on someone's shelf — used by the web
 // (books.addBook), accepting a rec (recs.addRecToShelf) and the MCP door
 // (mcpData.addBookForUser), so every surface dedupes and enriches identically:
 //
 //  1. Dedupe across ALL the user's shelves. Same shelf, or a downgrade off
-//     Owned / an active loan → no-op ("exists"); different shelf → move the
+//     Owned → no-op ("exists"); different shelf → move the
 //     existing row ("moved"); otherwise insert ("added").
 //  2. A newly added book schedules server-side enrich + embed (enrichBookById),
 //     so no add path can leave a bare, unembedded row — and embeddings are never
 //     accepted from the client.
 
-type Ownership = Doc<"books">["ownership"]
+// "library" (the retired loans shelf) can still be on a legacy row until
+// migrations:libraryToNone runs, but nothing new is ever written there.
+type StoredOwnership = Doc<"books">["ownership"]
+type Ownership = Exclude<StoredOwnership, "library">
 type ReadStatus = Doc<"books">["readStatus"]
 
 export type AddInput = {
@@ -41,15 +44,12 @@ export type AddInput = {
   ratingsCount?: number
   ownership: Ownership
   readStatus?: ReadStatus
-  checkoutDate?: number
-  dueDate?: number
-  libraryName?: string
 }
 
 export type AddResult =
   | { status: "added"; id: Id<"books">; title: string; ownership: Ownership }
-  | { status: "moved"; id: Id<"books">; title: string; from: Ownership; ownership: Ownership }
-  | { status: "exists"; id: Id<"books">; title: string; ownership: Ownership }
+  | { status: "moved"; id: Id<"books">; title: string; from: StoredOwnership; ownership: Ownership }
+  | { status: "exists"; id: Id<"books">; title: string; ownership: StoredOwnership }
 
 // Same book already on any shelf? The app-wide rule (convex/bookIdentity.ts),
 // preferring an exact primary-identity match when several rows qualify.
@@ -75,16 +75,11 @@ export const addOrMoveBook = async (
   const existing = findExistingCopy(rows, input)
 
   if (existing) {
-    const reborrow =
-      input.ownership === "library" && existing.ownership === "library" && existing.returned === true
     // Adding from a rec / friend / discover card never downgrades: a book you
-    // own or have on an active loan stays put rather than being moved to the
-    // wishlist or history (which would silently wipe the loan's dates). Moving
-    // it on purpose is the book page's job, which confirms first.
-    const activeLoan = existing.ownership === "library" && existing.returned !== true
+    // own stays put rather than being moved to the wishlist or history. Moving
+    // it on purpose is the book page's job.
     const downgrade =
-      (existing.ownership === "owned" || activeLoan) &&
-      (input.ownership === "wishlist" || input.ownership === "none")
+      existing.ownership === "owned" && (input.ownership === "wishlist" || input.ownership === "none")
     if (downgrade) {
       // Still honor the read-state half of "I've read it" — just not the move.
       const next = input.readStatus && input.readStatus !== "unread" ? input.readStatus : undefined
@@ -94,7 +89,7 @@ export const addOrMoveBook = async (
       }
       return { status: "exists", id: existing._id, title: existing.title, ownership: existing.ownership }
     }
-    if (existing.ownership === input.ownership && !reborrow) {
+    if (existing.ownership === input.ownership) {
       return { status: "exists", id: existing._id, title: existing.title, ownership: input.ownership }
     }
 
@@ -109,19 +104,11 @@ export const addOrMoveBook = async (
       updates.readStatus = readStatus
       Object.assign(updates, readStatusStamps(existing, readStatus, now))
     }
-    if (input.ownership === "library") {
-      const checkoutDate = input.checkoutDate ?? now
-      updates.checkoutDate = checkoutDate
-      updates.dueDate = input.dueDate ?? checkoutDate + LOAN_PERIOD_MS
-      updates.returned = false
-      updates.libraryName = input.libraryName ?? existing.libraryName
-    } else {
-      // Leaving the library shelf retires the loan fields.
-      updates.checkoutDate = undefined
-      updates.dueDate = undefined
-      updates.returned = undefined
-      updates.libraryName = undefined
-    }
+    // Clear any loan fields left on a legacy library row.
+    updates.checkoutDate = undefined
+    updates.dueDate = undefined
+    updates.returned = undefined
+    updates.libraryName = undefined
     await ctx.db.patch(existing._id, updates)
     await rollTasteOnStart(ctx, existing, readStatus)
     return {
@@ -158,16 +145,7 @@ export const addOrMoveBook = async (
     startedAt: readStatus === "reading" ? now : undefined,
     addedAt: now,
   }
-  const id =
-    input.ownership === "library"
-      ? await ctx.db.insert("books", {
-          ...base,
-          checkoutDate: input.checkoutDate ?? now,
-          dueDate: input.dueDate ?? (input.checkoutDate ?? now) + LOAN_PERIOD_MS,
-          returned: false,
-          libraryName: input.libraryName,
-        })
-      : await ctx.db.insert("books", base)
+  const id = await ctx.db.insert("books", base)
 
   await ctx.scheduler.runAfter(0, internal.shelfAdd.enrichBookById, { id })
   return { status: "added", id, title: input.title, ownership: input.ownership }

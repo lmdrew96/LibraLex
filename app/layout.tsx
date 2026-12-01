@@ -40,19 +40,19 @@ export const metadata: Metadata = {
     default: "LibraLex",
     template: "%s · LibraLex",
   },
-  description: "Your shelf, digitized — catalog what you own, want, and borrow.",
+  description: "Your shelf, digitized — catalog what you own, want, and read.",
   applicationName: "LibraLex",
   appleWebApp: { capable: true, title: "LibraLex", statusBarStyle: "default" },
   openGraph: {
     type: "website",
     siteName: "LibraLex",
     title: "LibraLex",
-    description: "Your shelf, digitized — catalog what you own, want, and borrow from the library.",
+    description: "Your shelf, digitized — catalog what you own, want, and read.",
   },
   twitter: {
     card: "summary_large_image",
     title: "LibraLex",
-    description: "Your shelf, digitized — catalog what you own, want, and borrow from the library.",
+    description: "Your shelf, digitized — catalog what you own, want, and read.",
   },
 }
 

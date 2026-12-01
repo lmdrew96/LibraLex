@@ -6,8 +6,7 @@ import { areFriends } from "./friends"
 import { hiddenShelfSet, toPublicProfile } from "./users"
 
 // A friend-visible book: the bibliographic fields plus the social signal
-// (rating + review + where it lives), with library loan logistics deliberately
-// stripped — nobody needs to see your due dates. _id is kept only as a stable
+// (rating + review + where it lives). _id is kept only as a stable
 // React key; it's the friend's id and not actionable by the viewer.
 export type SharedBook = {
   _id: Doc<"books">["_id"]

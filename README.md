@@ -1,6 +1,6 @@
 # LibraLex
 
-Your shelf, digitized — a personal book catalog that tracks what you **own**, **want**, and **borrow from the library**. The library-loan tracking (due dates, overdue states, renew/return) is the thing Goodreads and StoryGraph don't do.
+Your shelf, digitized — a personal book catalog that tracks what you **own**, what you **want**, and everything you've **read** (including library books and borrowed copies, on the "Don't own" shelf).
 
 Production target: **libra.adhdesigns.dev** · ChaosPatch slug: `chaosshelf`
 
@@ -20,7 +20,6 @@ app/
   search/page.tsx         Search the catalog + browse popular books by favorite genre
   history/page.tsx        Reading / Read tabs across every shelf (your nightstand + log)
   wishlist/page.tsx       Wishlist — one-tap "I got this" → owned
-  loans/page.tsx          Library Loans — due states, return, renew  ← the differentiator
   recs/page.tsx           Recommendations — for-you · friends' shelves · catalog discovery + friend-sent inbox
   friends/page.tsx        Friends — codes, requests; friends/[friendId] views a friend's shelf
   author/[name]/page.tsx  An author's catalog (popular-first)
@@ -36,26 +35,26 @@ app/
   error · not-found · global-error                  Branded error boundaries
 convex/
   schema.ts             books + users + friendships + recommendations + dismissedBooks (+ indexes)
-  books.ts              queries (list/get/loans) + mutations (CRUD, checkout/renew/return, cover upload, community rating)
+  books.ts              queries (list/get) + mutations (CRUD, cover upload, community rating)
   friends.ts            friend requests, accept/decline, remove; the areFriends gate
-  shelf.ts              getFriendShelf — a friend's shelf, loan logistics stripped
+  shelf.ts              getFriendShelf — a friend's shelf, minus any shelves they keep private
   recs.ts               friend-sent recommendation inbox (send / add-to-shelf / dismiss)
   discover.ts           friend-candidate pool + "not interested" dismissals + shared rec helpers
   mcpData.ts            internal data layer for the MCP door (compact, chat-friendly shapes)
-  http.ts               the MCP server — hand-rolled JSON-RPC 2.0, per-user token auth (18 tools)
+  http.ts               the MCP server — hand-rolled JSON-RPC 2.0, per-user token auth (14 tools)
   mcpAuth.ts            mint / resolve / revoke the per-user MCP token
   enrich.ts · normalize.ts · backfill.ts   enrich-once pipeline + monotonic data cleanup
   users.ts              profile sync (display name, friend code, timezone, favorite genres)
-  util.ts               shared auth helpers + LOAN_PERIOD_MS
+  util.ts               shared auth helpers + text length caps
   auth.config.ts        Clerk JWT validation (CLERK_JWT_ISSUER_DOMAIN)
 components/
   book-cover.tsx        renders covers by Open Library coverId (rate-limit-free) → fallback → placeholder
   add-book-dialog.tsx   search → ownership picker → save (with manual-entry escape hatch + barcode scan)
-  app-shell.tsx         header + nav (loans / friends / recs badges), profile sync
+  app-shell.tsx         header + nav (friends / recs badges), profile sync
   discover-picks · friend-picks · recommended-for-you · read-next · more-like-this · genre-browse
   book-card · book-grid · empty-state · ui/* (button, dialog, skeleton, confirm-dialog)
 lib/
-  loans.ts              due-date math on LOCAL day boundaries (no UTC off-by-one) + LOAN_PERIOD_MS
+  dates.ts              <input type="date"> bridges on LOCAL day boundaries (no UTC off-by-one)
   recommend.ts          content-based recommender engine (TF-IDF + cosine, pure, no LLM)
   genres.ts             curated genre list → Open Library subjects
   enrich-on-add.ts · book-key.ts · types.ts · utils.ts · use-*.ts hooks

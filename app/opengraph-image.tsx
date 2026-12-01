@@ -33,7 +33,7 @@ export default function OpengraphImage() {
           Your shelf, digitized
         </div>
         <div style={{ display: "flex", fontSize: 30, color: "#b1b4c8", marginTop: 28, maxWidth: 880 }}>
-          Catalog what you own, want, and borrow from the library — with due-date tracking Goodreads doesn&apos;t do.
+          Catalog what you own, what you want, and everything you&apos;ve read.
         </div>
       </div>
     ),

@@ -1,14 +1,8 @@
 import type { AddResult } from "@/convex/shelfAdd"
-import { OWNERSHIP_LABELS, type Ownership } from "@/lib/types"
+import { OWNERSHIP_LABELS, type StoredOwnership } from "@/lib/types"
 
-const shelfName = (o: Ownership): string =>
-  o === "owned"
-    ? "your shelf"
-    : o === "wishlist"
-      ? "your wishlist"
-      : o === "library"
-        ? "your loans"
-        : "your history"
+const shelfName = (o: StoredOwnership): string =>
+  o === "owned" ? "your shelf" : o === "wishlist" ? "your wishlist" : "your history"
 
 /**
  * Toast copy for an add. Adds dedupe server-side (convex/shelfAdd.ts), so an
@@ -17,10 +11,7 @@ const shelfName = (o: Ownership): string =>
  */
 export const addResultMessage = (result: AddResult, addedMessage: string): string => {
   if (result.status === "exists") return `“${result.title}” is already on ${shelfName(result.ownership)}.`
-  if (result.status === "moved") {
-    if (result.from === "library" && result.ownership === "library")
-      return `Borrowing “${result.title}” again — due in 3 weeks.`
+  if (result.status === "moved")
     return `Moved “${result.title}” from ${OWNERSHIP_LABELS[result.from]} to ${shelfName(result.ownership)}.`
-  }
   return addedMessage
 }

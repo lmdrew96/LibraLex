@@ -27,7 +27,6 @@ import { UNREAD_UNOWNED_MESSAGE, addOrMoveBook, readStatusStamps, rollTasteOnSta
 const ownershipValidator = v.union(
   v.literal("owned"),
   v.literal("wishlist"),
-  v.literal("library"),
   v.literal("none"),
 )
 const readStatusValidator = v.union(
@@ -115,32 +114,9 @@ export const wishlistForUser = internalQuery({
   },
 })
 
-// Active library loans (not yet returned), soonest due first. Raw dueDate/
-// checkoutDate ms — the action computes days-until with a real clock.
-export const activeLoansForUser = internalQuery({
-  args: { userId: v.string() },
-  handler: async (ctx, { userId }) => {
-    const rows = await ctx.db
-      .query("books")
-      .withIndex("by_user_ownership", (q) => q.eq("userId", userId).eq("ownership", "library"))
-      .collect()
-    return rows
-      .filter((b) => b.returned !== true)
-      .sort((a, b) => (a.dueDate ?? Infinity) - (b.dueDate ?? Infinity))
-      .map((b) => ({
-        title: b.title,
-        authors: b.authors,
-        readStatus: b.readStatus,
-        libraryName: b.libraryName,
-        checkoutDate: b.checkoutDate,
-        dueDate: b.dueDate,
-      }))
-  },
-})
-
 // The caller's stored IANA timezone (e.g. "America/New_York"), or undefined if
-// they haven't synced a profile yet. The action layer uses it to count loan
-// due-days on the user's local calendar, not UTC.
+// they haven't synced a profile yet. The action layer uses it to find the
+// user's local Jan 1 for "read this year", not UTC's.
 export const timeZoneForUser = internalQuery({
   args: { userId: v.string() },
   handler: async (ctx, { userId }) => {
@@ -215,7 +191,6 @@ export const addBookForUser = internalMutation({
     pageCount: v.optional(v.number()),
     ownership: ownershipValidator,
     readStatus: v.optional(readStatusValidator),
-    libraryName: v.optional(v.string()),
   },
   handler: async (ctx, { userId, ...input }): Promise<AddResult> =>
     addOrMoveBook(ctx, userId, input),
@@ -267,53 +242,6 @@ export const setReadingStatusForUser = internalMutation({
   },
 })
 
-// Mark an active library loan returned ("I returned the Hobbit"). Scoped to the
-// library shelf's un-returned loans, so it never matches an owned copy of the same
-// title. Mirrors books.returnBook.
-export const returnLoanForUser = internalMutation({
-  args: { userId: v.string(), title: v.string(), author: v.optional(v.string()) },
-  handler: async (ctx, args) => {
-    const rows = await ctx.db
-      .query("books")
-      .withIndex("by_user_ownership", (q) =>
-        q.eq("userId", args.userId).eq("ownership", "library"),
-      )
-      .collect()
-    const active = rows.filter((b) => b.returned !== true)
-    const match = resolveOne(active, args.title, args.author)
-    if (match.status !== "ok") return match
-
-    await ctx.db.patch(match.book._id, { returned: true })
-    return { status: "returned" as const, title: match.book.title }
-  },
-})
-
-// Extend an active loan's due date ("renew Dune"). The door computes the absolute
-// newDueDate (it has the clock + the user's timezone); this just persists it.
-// Mirrors books.renewLoan.
-export const renewLoanForUser = internalMutation({
-  args: {
-    userId: v.string(),
-    title: v.string(),
-    author: v.optional(v.string()),
-    newDueDate: v.number(),
-  },
-  handler: async (ctx, args) => {
-    const rows = await ctx.db
-      .query("books")
-      .withIndex("by_user_ownership", (q) =>
-        q.eq("userId", args.userId).eq("ownership", "library"),
-      )
-      .collect()
-    const active = rows.filter((b) => b.returned !== true)
-    const match = resolveOne(active, args.title, args.author)
-    if (match.status !== "ok") return match
-
-    await ctx.db.patch(match.book._id, { dueDate: args.newDueDate, returned: false })
-    return { status: "renewed" as const, title: match.book.title, dueDate: args.newDueDate }
-  },
-})
-
 // ── Reading stats (chat: "how's my reading year going?") ──────────────────────
 // Pure aggregation over the user's shelf. The door passes startOfYear (the user's
 // local Jan 1, in ms) so "this year" counts on their calendar, not UTC's.
@@ -357,8 +285,8 @@ export const readingStatsForUser = internalQuery({
       shelf: {
         owned: books.filter((b) => b.ownership === "owned").length,
         wishlist: books.filter((b) => b.ownership === "wishlist").length,
-        activeLoans: books.filter((b) => b.ownership === "library" && b.returned !== true)
-          .length,
+        // Legacy library rows (pre-migration) count as Don't own.
+        dontOwn: books.filter((b) => b.ownership === "none" || b.ownership === "library").length,
         total: books.length,
       },
     }

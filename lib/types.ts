@@ -4,7 +4,10 @@
 
 import type { Doc } from "@/convex/_generated/dataModel"
 
-export type Ownership = "owned" | "wishlist" | "library" | "none"
+export type Ownership = "owned" | "wishlist" | "none"
+/** What a stored book can still say: "library" is the retired loans shelf, kept in
+ *  the schema only until migrations:libraryToNone has run on every deployment. */
+export type StoredOwnership = Ownership | "library"
 export type ReadStatus = "unread" | "reading" | "read"
 
 /** A stored book plus its resolved cover URL. The book queries resolve an
@@ -30,10 +33,10 @@ export type BookSearchResult = {
  *  with no external calls. Defined in the engine, re-exported here for the UI. */
 export type { EnrichedBook } from "@/convex/enrich"
 
-export const OWNERSHIP_LABELS: Record<Ownership, string> = {
+export const OWNERSHIP_LABELS: Record<StoredOwnership, string> = {
   owned: "Owned",
   wishlist: "Wishlist",
-  library: "Library",
+  library: "Don't own", // legacy loans shelf — reads as Don't own until migrated
   none: "Don't own",
 }
 

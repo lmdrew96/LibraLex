@@ -5,19 +5,17 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useConvexAuth, useMutation, useQuery } from "convex/react"
 import { UserButton, useUser } from "@clerk/nextjs"
-import { BookMarked, Library, Search, Settings, Sparkles, Users } from "lucide-react"
+import { BookMarked, Search, Settings, Sparkles, Users } from "lucide-react"
 import { api } from "@/convex/_generated/api"
-import { loanStatus } from "@/lib/loans"
 import { cn } from "@/lib/utils"
 import { AddBookDialog } from "@/components/add-book-dialog"
 import { ThemeQuickToggle } from "@/components/theme-toggle"
 
-// Five tabs so the rail fits a 375px phone without scrolling. Wishlist and
+// Four tabs so the rail fits a 375px phone without scrolling. Wishlist and
 // History are views inside Shelf (/?view=…), not tabs of their own.
 const NAV = [
   { href: "/", label: "Shelf", icon: BookMarked },
   { href: "/search", label: "Search", icon: Search },
-  { href: "/loans", label: "Loans", icon: Library },
   { href: "/friends", label: "Friends", icon: Users },
   { href: "/recs", label: "Recs", icon: Sparkles },
 ] as const
@@ -36,8 +34,8 @@ function useProfileSync() {
 
   useEffect(() => {
     if (!isLoaded || !user || !isAuthenticated) return
-    // Capture the browser's IANA zone so server-side surfaces (the MCP loan
-    // countdown) can do date-math on the user's local day boundaries, not UTC.
+    // Capture the browser's IANA zone so server-side surfaces (the MCP reading
+    // stats' "this year") use the user's local calendar, not UTC.
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
     ensureProfile({ displayName, avatarUrl, timeZone }).catch((err: unknown) =>
       console.error("ensureProfile failed", err),
@@ -49,25 +47,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   useProfileSync()
 
-  const loans = useQuery(api.books.listLoans)
   const incoming = useQuery(api.friends.getIncomingRequests)
   const unreadRecs = useQuery(api.recs.unreadCount)
 
-  // Loans badge = loans needing attention (due within 5 days or overdue).
-  const dueSoon = (loans ?? []).filter(
-    (b) => b.dueDate !== undefined && loanStatus(b.dueDate) !== "comfortable",
-  ).length
-
-  // Spoken with the badge count, e.g. "Loans, 2 due soon".
+  // Spoken with the badge count, e.g. "Friends, 2 friend requests".
   const badgeNoun = (href: string, n: number): string =>
-    href === "/loans"
-      ? "due soon"
-      : href === "/friends"
-        ? `friend request${n === 1 ? "" : "s"}`
-        : `new recommendation${n === 1 ? "" : "s"}`
+    href === "/friends" ? `friend request${n === 1 ? "" : "s"}` : `new recommendation${n === 1 ? "" : "s"}`
 
   const badgeFor = (href: string): number => {
-    if (href === "/loans") return dueSoon
     if (href === "/friends") return incoming?.length ?? 0
     if (href === "/recs") return unreadRecs ?? 0
     return 0
@@ -98,13 +85,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <UserButton />
           </div>
         </div>
-        {/* overflow-x-auto is only a safety net — five tabs fit a 375px phone. */}
+        {/* overflow-x-auto is only a safety net — four tabs fit a 375px phone. */}
         <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2">
           {NAV.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href)
             const badge = badgeFor(href)
-            // Loans uses the overdue accent (an alert); social badges are a neutral ink nudge.
-            const alertBadge = href === "/loans"
             return (
               <Link
                 key={href}
@@ -125,11 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <span
                     className={cn(
                       "ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold",
-                      active
-                        ? "bg-surface text-teal"
-                        : alertBadge
-                          ? "bg-[var(--color-overdue)] text-surface"
-                          : "bg-ink text-surface",
+                      active ? "bg-surface text-teal" : "bg-ink text-surface",
                     )}
                   >
                     {badge}

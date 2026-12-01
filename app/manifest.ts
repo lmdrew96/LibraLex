@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "LibraLex",
     short_name: "LibraLex",
     description:
-      "Your shelf, digitized — catalog what you own, want, and borrow from the library.",
+      "Your shelf, digitized — catalog what you own, want, and read.",
     start_url: "/",
     display: "standalone",
     background_color: "#ebeed5", // surface (light)

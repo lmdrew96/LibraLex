@@ -1,7 +1,6 @@
 import Link from "next/link"
 import type { BookWithCover, ReadStatus } from "@/lib/types"
 import { READ_STATUS_LABELS } from "@/lib/types"
-import { dueLabel, loanStatus } from "@/lib/loans"
 import { cn } from "@/lib/utils"
 import { BookCover } from "@/components/book-cover"
 
@@ -17,15 +16,8 @@ const statusDot: Record<ReadStatus, string> = {
   read: "bg-green border border-teal",
 }
 
-const dueColor: Record<string, string> = {
-  comfortable: "text-teal",
-  soon: "text-[var(--color-due-soon)]",
-  overdue: "text-[var(--color-overdue)] font-semibold",
-}
-
 /** A single cover tile linking to the book's detail page. */
-export function BookCard({ book, showDue = false }: { book: BookWithCover; showDue?: boolean }) {
-  const activeLoan = book.dueDate !== undefined && book.returned !== true
+export function BookCard({ book }: { book: BookWithCover }) {
   return (
     <Link
       href={`/book/${book._id}`}
@@ -51,11 +43,6 @@ export function BookCard({ book, showDue = false }: { book: BookWithCover; showD
       <div className="min-w-0">
         <p className="font-display truncate text-sm font-medium text-ink">{book.title}</p>
         <p className="truncate text-xs text-teal">{book.authors[0] ?? "Unknown author"}</p>
-        {showDue && activeLoan && book.dueDate !== undefined && (
-          <p className={cn("mt-0.5 text-xs", dueColor[loanStatus(book.dueDate)])}>
-            {dueLabel(book.dueDate)}
-          </p>
-        )}
       </div>
     </Link>
   )

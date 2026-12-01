@@ -50,9 +50,12 @@ export default defineSchema({
 
     // ── shelf relationship ────────────────────────────────────────────────────
     // "none" = read/encountered but not in your possession (a friend's copy, a
-    // returned library book, a digital read). It carries no loan fields and never
-    // shows on the owned shelf / wishlist / loans — it lives in History by
-    // readStatus, and feeds the recommender's taste profile like any other read.
+    // library book, a digital read). It never shows on the owned shelf or
+    // wishlist — it lives in History by readStatus, and feeds the recommender's
+    // taste profile like any other read.
+    // DEPRECATED "library": the retired loans shelf (cut in v0.60.0). Nothing
+    // writes it; it stays in the union only until migrations:libraryToNone has run
+    // on every deployment, then it's dropped along with the loan fields below.
     ownership: v.union(
       v.literal("owned"),
       v.literal("wishlist"),
@@ -68,7 +71,8 @@ export default defineSchema({
     // once, so toggling reading → unread → reading doesn't count it again.
     tasteCountedAt: v.optional(v.number()),
 
-    // ── library loan fields (only meaningful when ownership === "library") ────
+    // ── DEPRECATED library loan fields — no longer written; cleared by
+    // migrations:libraryToNone, then removed from the schema ──────────────────
     checkoutDate: v.optional(v.number()),
     dueDate: v.optional(v.number()),
     returned: v.optional(v.boolean()),
@@ -79,7 +83,6 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_user_ownership", ["userId", "ownership"])
     .index("by_user_readStatus", ["userId", "readStatus"])
-    .index("by_user_dueDate", ["userId", "dueDate"])
     // Cross-user lookups by book identity — power the LibraLex community average,
     // which collects every user's copy of a title and averages their ratings.
     .index("by_workKey", ["workKey"])
@@ -115,9 +118,8 @@ export default defineSchema({
     avatarUrl: v.optional(v.string()),
     friendCode: v.string(), // e.g. "SHELF-7K2Q" — unique, ambiguity-free charset
     // IANA timezone (e.g. "America/New_York"), captured browser-side on profile
-    // sync. The frontend does loan date-math in the browser's local zone; the MCP
-    // door runs on Convex (UTC), so it reads this to count "due in N days" on the
-    // user's calendar-day boundaries instead of UTC's. Absent until first sync.
+    // sync. The MCP door runs on Convex (UTC), so it reads this to find the
+    // user's local Jan 1 for "read this year". Absent until first sync.
     timeZone: v.optional(v.string()),
     // Secret bearer token for the MCP door (convex/http.ts). Absent until the user
     // generates one in Settings; rotating/revoking just rewrites/clears it. Unlike
@@ -131,8 +133,8 @@ export default defineSchema({
     favoriteGenres: v.optional(v.array(v.string())),
     // Ownership shelves the user has hidden from friends (see convex/shelf,
     // discover, mcpData — every friend-facing read filters these out). Absent/empty
-    // = everything visible, which is the default and the pre-toggle behavior. Loan
-    // due dates are always stripped regardless; this controls whole-shelf visibility.
+    // = everything visible, which is the default and the pre-toggle behavior.
+    // "library" is DEPRECATED (see books.ownership); the migration swaps it for "none".
     hiddenShelves: v.optional(
       v.array(
         v.union(

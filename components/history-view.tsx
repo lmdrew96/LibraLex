@@ -6,25 +6,11 @@ import { useQuery } from "convex/react"
 import { formatDistanceToNow } from "date-fns"
 import { BookOpen } from "lucide-react"
 import { api } from "@/convex/_generated/api"
-import { dueLabel, loanStatus } from "@/lib/loans"
 import { cn } from "@/lib/utils"
 import { AddBookDialog } from "@/components/add-book-dialog"
 import { BookCover } from "@/components/book-cover"
 import { EmptyState } from "@/components/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
-
-// Due line sits on a card, where the state hues fail AA as text in dark mode —
-// so the text stays teal/ink and a dot carries the state.
-const dueColor: Record<string, string> = {
-  comfortable: "text-teal",
-  soon: "text-ink",
-  overdue: "text-ink font-semibold",
-}
-const dueDot: Record<string, string> = {
-  comfortable: "bg-teal",
-  soon: "bg-[var(--color-due-soon)]",
-  overdue: "bg-[var(--color-overdue)]",
-}
 
 type Tab = "reading" | "read"
 const TABS: { key: Tab; label: string }[] = [
@@ -49,7 +35,7 @@ const EMPTY: Record<Tab, { title: string; message: string }> = {
 export function HistoryView() {
   const [tab, setTab] = useState<Tab>("reading")
   // Ownership-agnostic by design: a book you're reading or have read lives on every
-  // shelf — owned, borrowed, and "Don't own" reads that aren't in your collection.
+  // shelf — owned and "Don't own" reads that aren't in your collection.
   const rows = useQuery(api.books.listBooks, { readStatus: tab })
   // listBooks sorts by addedAt; History is about when you read, so order Read by
   // finish date (undated back-catalog reads sink to the bottom rather than jumping
@@ -101,7 +87,6 @@ export function HistoryView() {
       ) : (
         <ul className="flex flex-col gap-3">
           {books.map((book) => {
-            const activeLoan = book.dueDate !== undefined && book.returned !== true
             return (
               <li key={book._id}>
                 <Link
@@ -127,20 +112,6 @@ export function HistoryView() {
                     {tab === "read" && book.finishedAt && (
                       <p className="mt-2 text-sm text-teal">
                         Finished {formatDistanceToNow(book.finishedAt, { addSuffix: true })}
-                      </p>
-                    )}
-                    {tab === "reading" && activeLoan && book.dueDate !== undefined && (
-                      <p
-                        className={cn(
-                          "mt-1 flex items-center gap-1.5 text-sm",
-                          dueColor[loanStatus(book.dueDate)],
-                        )}
-                      >
-                        <span
-                          aria-hidden
-                          className={cn("h-2 w-2 rounded-full", dueDot[loanStatus(book.dueDate)])}
-                        />
-                        {dueLabel(book.dueDate)}
                       </p>
                     )}
                   </div>

@@ -11,13 +11,12 @@ import { useInstallPrompt } from "@/lib/pwa"
 import type { Ownership } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-// The four ownership shelves a friend can browse — drives the "What friends can
+// The three ownership shelves a friend can browse — drives the "What friends can
 // see" toggles. Keys mirror the server union (convex/users.SHELF_VALUES); labels
 // are friendlier than OWNERSHIP_LABELS for this "what others see" framing.
 const FRIEND_SHELVES: { key: Ownership; label: string }[] = [
   { key: "owned", label: "Owned" },
   { key: "wishlist", label: "Wishlist" },
-  { key: "library", label: "Library loans" },
   { key: "none", label: "Don't own (read elsewhere)" },
 ]
 import { AppShell } from "@/components/app-shell"
@@ -45,7 +44,10 @@ export default function SettingsPage() {
   // Same optimistic pattern for shelf visibility: store the HIDDEN shelves, fall
   // back to the live profile until first edit, revert on a failed save.
   const [hiddenDraft, setHiddenDraft] = useState<Ownership[] | null>(null)
-  const hiddenShelves = hiddenDraft ?? profile?.hiddenShelves ?? []
+  // A legacy "library" entry (the retired loans shelf) is dropped here, so the next
+  // save stores only real shelves.
+  const hiddenShelves =
+    hiddenDraft ?? (profile?.hiddenShelves ?? []).filter((s): s is Ownership => s !== "library")
 
   const toggleGenre = async (id: string) => {
     const next = selectedGenres.includes(id)
@@ -257,8 +259,7 @@ export default function SettingsPage() {
         </div>
         <p className="mb-4 max-w-prose text-sm text-teal/90">
           Friends can browse your shelves from your profile. Everything is visible by
-          default — turn a shelf off to keep it private. Your library due dates are
-          always hidden either way.
+          default — turn a shelf off to keep it private.
         </p>
         {profile === undefined ? (
           <div className="flex flex-wrap gap-2">

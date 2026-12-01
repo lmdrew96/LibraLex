@@ -3,7 +3,7 @@ import { ConvexError, v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import { normalizeAuthors } from "./normalize"
-import { assertMaxLength, LOAN_PERIOD_MS, TEXT_LIMITS } from "./util"
+import { assertMaxLength, TEXT_LIMITS } from "./util"
 import { UNREAD_UNOWNED_MESSAGE, addOrMoveBook, readStatusStamps, rollTasteOnStart, type AddResult } from "./shelfAdd"
 import { internal } from "./_generated/api"
 import { deleteEmbedding } from "./bookEmbeddings"
@@ -25,7 +25,6 @@ const enrichmentValidators = {
 const ownershipValidator = v.union(
   v.literal("owned"),
   v.literal("wishlist"),
-  v.literal("library"),
   v.literal("none"), // read/encountered but not owned — see schema
 )
 const readStatusValidator = v.union(
@@ -134,44 +133,6 @@ export const getBook = query({
   },
 })
 
-// Active library loans (not yet returned), soonest due first — for the Loans view.
-export const listLoans = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getUserId(ctx)
-    if (!userId) return []
-    const loans = await ctx.db
-      .query("books")
-      .withIndex("by_user_ownership", (q) =>
-        q.eq("userId", userId).eq("ownership", "library"),
-      )
-      .collect()
-    const active = loans
-      .filter((b) => b.returned !== true)
-      .sort((a, b) => (a.dueDate ?? Infinity) - (b.dueDate ?? Infinity))
-    return await Promise.all(active.map((b) => withCoverUrl(ctx, b)))
-  },
-})
-
-// Returned library loans, most recently due first (capped) — the Loans page's
-// "Returned" list, where a book can be borrowed again.
-export const listReturnedLoans = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getUserId(ctx)
-    if (!userId) return []
-    const loans = await ctx.db
-      .query("books")
-      .withIndex("by_user_ownership", (q) => q.eq("userId", userId).eq("ownership", "library"))
-      .collect()
-    const returned = loans
-      .filter((b) => b.returned === true)
-      .sort((a, b) => (b.dueDate ?? 0) - (a.dueDate ?? 0))
-      .slice(0, 10)
-    return await Promise.all(returned.map((b) => withCoverUrl(ctx, b)))
-  },
-})
-
 // ── Mutations ─────────────────────────────────────────────────────────────────
 
 // Put a book on a shelf. Dedupes across all shelves (an existing copy is left
@@ -190,9 +151,6 @@ export const addBook = mutation({
     ...enrichmentValidators,
     ownership: ownershipValidator,
     readStatus: v.optional(readStatusValidator),
-    checkoutDate: v.optional(v.number()),
-    dueDate: v.optional(v.number()), // editable at add-time; defaults to checkout + 21d
-    libraryName: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<AddResult> => {
     const userId = await requireUserId(ctx)
@@ -202,7 +160,7 @@ export const addBook = mutation({
 })
 
 // Partial update of a book's shelf relationship. Read-status transitions stamp
-// startedAt / finishedAt once; moving away from "library" clears the loan fields.
+// startedAt / finishedAt once.
 export const updateBook = mutation({
   args: {
     id: v.id("books"),
@@ -214,7 +172,6 @@ export const updateBook = mutation({
       ownership: v.optional(ownershipValidator),
       title: v.optional(v.string()),
       authors: v.optional(v.array(v.string())),
-      libraryName: v.optional(v.string()),
       // Explicit finish date from the mark-as-read control: a number sets it, null
       // clears it ("don't remember"). Pulled out of the patch spread below because
       // null isn't a Doc field value — clearing is an undefined patch in Convex.
@@ -258,9 +215,10 @@ export const updateBook = mutation({
       updates.finishedAt = stamps.finishedAt
     }
 
-    // Switching off the library shelf retires its loan fields (setting an
-    // optional field to undefined removes it in Convex).
-    if (patch.ownership && patch.ownership !== "library") {
+    // A shelf change clears any loan fields left on a legacy library row (the
+    // retired loans shelf; migrations:libraryToNone clears the rest). Setting an
+    // optional field to undefined removes it in Convex.
+    if (patch.ownership) {
       updates.checkoutDate = undefined
       updates.dueDate = undefined
       updates.returned = undefined
@@ -323,48 +281,6 @@ export const refetchMetadata = action({
         ],
       )
     return { updated: snapshot(book) !== snapshot(after), matched }
-  },
-})
-
-// Move a book onto the library shelf as an active loan. Default due date is
-// checkout + 21 days; renewLoan lets the user override it later.
-export const checkoutBook = mutation({
-  args: {
-    id: v.id("books"),
-    checkoutDate: v.optional(v.number()),
-    libraryName: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx)
-    const book = await getOwnedBook(ctx, userId, args.id)
-    const checkoutDate = args.checkoutDate ?? Date.now()
-    await ctx.db.patch(args.id, {
-      ownership: "library",
-      checkoutDate,
-      dueDate: checkoutDate + LOAN_PERIOD_MS,
-      returned: false,
-      libraryName: args.libraryName ?? book.libraryName,
-    })
-  },
-})
-
-// Renew a loan to a user-chosen due date (renewal periods vary by library).
-export const renewLoan = mutation({
-  args: { id: v.id("books"), newDueDate: v.number() },
-  handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx)
-    await getOwnedBook(ctx, userId, args.id)
-    await ctx.db.patch(args.id, { dueDate: args.newDueDate, returned: false })
-  },
-})
-
-// Mark a loan returned (drops it out of the active-loans view).
-export const returnBook = mutation({
-  args: { id: v.id("books") },
-  handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx)
-    await getOwnedBook(ctx, userId, args.id)
-    await ctx.db.patch(args.id, { returned: true })
   },
 })
 

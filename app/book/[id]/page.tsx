@@ -5,13 +5,12 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react"
 import { toast } from "sonner"
-import { format } from "date-fns"
 import { ArrowLeft, ImagePlus, Loader2, RefreshCw, Share2, Star, Trash2 } from "lucide-react"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import type { BookInfo as BookInfoData, BookWithCover, Ownership, ReadStatus } from "@/lib/types"
 import { OWNERSHIP_LABELS, READ_STATUS_LABELS } from "@/lib/types"
-import { dueLabel, finishDateInputValue, fromDateInput, loanStatus, toDateInput } from "@/lib/loans"
+import { finishDateInputValue, fromDateInput, toDateInput } from "@/lib/dates"
 import { useBookInfo } from "@/lib/use-book-info"
 import { cn } from "@/lib/utils"
 import { AppShell } from "@/components/app-shell"
@@ -28,13 +27,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 
 const READ_STATUSES: ReadStatus[] = ["unread", "reading", "read"]
-const OWNERSHIPS: Ownership[] = ["owned", "wishlist", "library", "none"]
-
-const dueColor: Record<string, string> = {
-  comfortable: "text-teal",
-  soon: "text-[var(--color-due-soon)]",
-  overdue: "text-[var(--color-overdue)] font-semibold",
-}
+const OWNERSHIPS: Ownership[] = ["owned", "wishlist", "none"]
 
 export default function BookDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -52,7 +45,6 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
   )
 
   const updateBook = useMutation(api.books.updateBook)
-  const checkoutBook = useMutation(api.books.checkoutBook)
   const deleteBook = useMutation(api.books.deleteBook)
   const refetch = useAction(api.books.refetchMetadata)
   const router = useRouter()
@@ -118,7 +110,6 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
     )
   }
 
-  const activeLoan = book.ownership === "library" && book.dueDate !== undefined && book.returned !== true
   const reviewValue = review ?? book.review ?? ""
 
   const setStatus = async (status: ReadStatus) => {
@@ -140,7 +131,7 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
   }
 
   // Finish date for a read book. A picked date is stored as LOCAL midnight of that
-  // day (same bridge as loan dates), so it counts in the year you actually finished
+  // day (see lib/dates), so it counts in the year you actually finished
   // it; null is "don't remember" (counts all-time, not this year).
   const setFinishedAt = async (ms: number | null) => {
     try {
@@ -161,27 +152,10 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
     }
   }
 
-  const returnedLoan = book.ownership === "library" && book.returned === true
-
   const changeOwnership = async (next: Ownership) => {
-    // Tapping Library on a returned loan re-borrows it; otherwise same-shelf is a no-op.
-    if (next === book.ownership && !(next === "library" && returnedLoan)) return
-    // Leaving the library shelf retires the loan's checkout/due dates for good —
-    // ask first while the loan is still active.
-    if (
-      activeLoan &&
-      !(await confirm({
-        title: "End this library loan?",
-        message: `Moving it to ${OWNERSHIP_LABELS[next]} clears its checkout and due dates. If you just returned it, use Return on the Loans tab instead.`,
-        confirmLabel: "Move it",
-      }))
-    )
-      return
+    if (next === book.ownership) return
     try {
-      if (next === "library") {
-        await checkoutBook({ id: book._id })
-        toast.success("Moved to library loans — due in 3 weeks. Adjust on the Loans tab.")
-      } else if (next === "none") {
+      if (next === "none") {
         // "Don't own" books live in History by read status, so an unread book
         // must become read or it would vanish from every list. A book you're
         // mid-way through stays "reading".
@@ -284,24 +258,6 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
             />
             <ThriftBooksLink book={book} />
           </div>
-
-          {returnedLoan && (
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-teal">
-              Returned to the library.
-              <button
-                onClick={() => changeOwnership("library")}
-                className="font-medium text-ink underline underline-offset-2"
-              >
-                Borrow again
-              </button>
-            </p>
-          )}
-
-          {activeLoan && book.dueDate !== undefined && (
-            <p className={cn("mt-3 text-sm", dueColor[loanStatus(book.dueDate)])}>
-              On loan · {dueLabel(book.dueDate)} (due {format(book.dueDate, "MMM d, yyyy")})
-            </p>
-          )}
 
           {/* Read status */}
           <section className="mt-6">

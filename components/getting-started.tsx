@@ -37,7 +37,7 @@ const STEPS: Step[] = [
   {
     key: "connectedClaude",
     label: "Connect Claude (optional)",
-    hint: "Ask Claude about your shelf, loans, and recs.",
+    hint: "Ask Claude about your shelf, reading, and recs.",
     href: "/settings#mcp",
   },
 ]

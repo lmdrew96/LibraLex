@@ -4,21 +4,17 @@ import Link from "next/link"
 import { ArrowRight, Sparkles } from "lucide-react"
 import type { BookWithCover } from "@/lib/types"
 import { readNext } from "@/lib/recommend"
-import { dueLabel } from "@/lib/loans"
 import { BookCover } from "@/components/book-cover"
 
-/** The single best thing to pick up next — taste × due-date urgency. One clear
+/** The single best thing to pick up next from what you own, by taste. One clear
  *  decision at the top of the shelf (low choice-load). Hidden when there's no
- *  signal at all (no taste yet and nothing due). */
+ *  taste signal yet. */
 export function ReadNext({ books }: { books: BookWithCover[] }) {
-  const pick = readNext(books, Date.now())[0]
+  const pick = readNext(books)[0]
   if (!pick || pick.score <= 0) return null
 
   const b = pick.book
-  const reasons: string[] = []
-  if (pick.urgency > 0 && b.dueDate !== undefined) reasons.push(dueLabel(b.dueDate))
-  if (pick.taste > 0.2) reasons.push("right up your alley")
-  const reason = reasons.join(" · ") || "next from your shelf"
+  const reason = pick.score > 0.2 ? "right up your alley" : "next from your shelf"
 
   return (
     <section aria-label="Read next" className="rounded-3xl border border-lavender bg-card p-4 sm:p-5">

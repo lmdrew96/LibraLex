@@ -7,7 +7,7 @@
 // Three entry points back the three surfaces:
 //   recommendForYou — top unread/wishlist by taste, each with a plain explanation
 //   moreLikeThis    — nearest neighbours of one book (works with zero ratings)
-//   readNext        — single best pick weighing taste against due-date urgency
+//   readNext        — single best unread pick from what you own, by taste
 
 // The content fields the scorer reads — everything tokenize() needs. Any external
 // candidate (a friend's book, a catalog result) only has to satisfy this to be
@@ -20,21 +20,17 @@ export type Tokenizable = {
 }
 
 // A library book: tokenizable content plus the shelf relationship that builds the
-// taste profile (read state, rating) and the read-next signal (due date).
+// taste profile (read state, rating).
 // Doc<"books"> / BookWithCover satisfy it structurally, so callers pass their full
 // records and get them back unchanged.
 export type RecBook = Tokenizable & {
   _id: string
   title: string
   authors: string[]
-  ownership: "owned" | "wishlist" | "library" | "none"
+  ownership: "owned" | "wishlist" | "library" | "none" // "library" = legacy loans row, pre-migration
   readStatus: "unread" | "reading" | "read"
   rating?: number
-  dueDate?: number
-  returned?: boolean
 }
-
-const DAY_MS = 86_400_000
 
 // ── Feature extraction ────────────────────────────────────────────────────────
 
@@ -314,46 +310,22 @@ export const moreLikeThisFromPool = <T extends Tokenizable>(
     .sort((a, b) => b.score - a.score)
 }
 
-// Library-loan urgency in [0,1]: overdue = 1, ramps down to ~0 three weeks out.
-// Non-loans (owned/wishlist, no due date) have no urgency — pure taste.
-const urgencyScore = (b: RecBook, now: number): number => {
-  if (b.ownership !== "library" || b.dueDate == null || b.returned) return 0
-  const days = (b.dueDate - now) / DAY_MS
-  if (days <= 0) return 1
-  if (days >= 21) return 0.1
-  return 1 - days / 21
-}
-
 export type ReadNextPick<T extends RecBook> = {
   book: T
-  score: number
-  taste: number
-  urgency: number
+  score: number // taste, normalized to the candidate set (0–1)
 }
 
-/** Unread books you can actually pick up — owned, or an active library loan —
- *  ranked by w1·taste + w2·urgency (taste normalized to the candidate set). Floats
- *  a soon-due loan that also matches taste; the caller surfaces [0]. Wishlist and
- *  returned loans are excluded: you don't have them in hand. */
-export const readNext = <T extends RecBook>(
-  books: T[],
-  now: number,
-  w1 = 0.6,
-  w2 = 0.4,
-): ReadNextPick<T>[] => {
+/** Unread books you own, ranked by taste (normalized to the candidate set); the
+ *  caller surfaces [0]. Wishlist and Don't-own books are excluded: you don't have
+ *  them in hand. */
+export const readNext = <T extends RecBook>(books: T[]): ReadNextPick<T>[] => {
   const idf = computeIdf(books)
   const profile = tasteProfile(books, idf)
-  const inHand = (b: T): boolean =>
-    b.ownership === "owned" || (b.ownership === "library" && b.returned !== true)
-  const candidates = books.filter((b) => b.readStatus === "unread" && inHand(b))
+  const candidates = books.filter((b) => b.readStatus === "unread" && b.ownership === "owned")
   if (candidates.length === 0) return []
   const tasteRaw = candidates.map((b) => (profile.size ? cosine(profile, bookVector(b, idf)) : 0))
   const maxTaste = Math.max(...tasteRaw, 1e-9)
   return candidates
-    .map((book, i) => {
-      const taste = tasteRaw[i] / maxTaste
-      const urgency = urgencyScore(book, now)
-      return { book, taste, urgency, score: w1 * taste + w2 * urgency }
-    })
+    .map((book, i) => ({ book, score: tasteRaw[i] / maxTaste }))
     .sort((a, b) => b.score - a.score)
 }

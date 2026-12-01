@@ -66,8 +66,7 @@ export function BookResultList({ results }: { results: BookSearchResult[] }) {
 }
 
 // Footer for the info dialog: a one-tap add onto the shelf or wishlist, so reading
-// about a book and keeping it aren't separate trips. Library loans (which need
-// checkout dates) stay with the dedicated Add-book flow.
+// about a book and keeping it aren't separate trips.
 function AddActions({ book }: { book: BookSearchResult }) {
   const addBook = useMutation(api.books.addBook)
   const [busy, setBusy] = useState<"owned" | "wishlist" | "none" | null>(null)
