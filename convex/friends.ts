@@ -129,14 +129,50 @@ export const getOutgoingRequests = query({
 
 // ── Mutations ─────────────────────────────────────────────────────────────────
 
-// Send a friend request by code. If the recipient already sent ME a pending
-// request, this accepts it (the natural "we both added each other" case).
-// Throttled per user (friendCodeLookup). An unknown code RETURNS "not_found"
-// instead of throwing: a throw would roll back the spent rate-limit token and
-// make wrong guesses free — exactly the enumeration this limit exists to stop.
+type RequestResult = { result: "sent" | "accepted" | "not_found" }
+
+// Create (or complete) the friendship between me and target. If they already
+// sent ME a pending request, this accepts it (the natural "we both added each
+// other" case).
+const requestFriendship = async (
+  ctx: MutationCtx,
+  me: string,
+  target: Doc<"users">,
+): Promise<RequestResult> => {
+  if (target.userId === me) throw new ConvexError("That's your own code.")
+
+  const existing = await findFriendship(ctx, me, target.userId)
+  if (existing) {
+    if (existing.status === "accepted") {
+      throw new ConvexError(`You and ${target.displayName} are already friends.`)
+    }
+    // Pending. If they sent it to me, accept it; if I sent it, it's a no-op.
+    if (existing.addresseeId === me) {
+      await ctx.db.patch(existing._id, {
+        status: "accepted",
+        respondedAt: Date.now(),
+      })
+      return { result: "accepted" }
+    }
+    throw new ConvexError("You've already sent them a request.")
+  }
+
+  await ctx.db.insert("friendships", {
+    requesterId: me,
+    addresseeId: target.userId,
+    status: "pending",
+    createdAt: Date.now(),
+  })
+  return { result: "sent" }
+}
+
+// Send a friend request by code (the Friends page box). Throttled per user
+// (friendCodeLookup). An unknown code RETURNS "not_found" instead of throwing: a
+// throw would roll back the spent rate-limit token and make wrong guesses free —
+// exactly the enumeration this limit exists to stop.
 export const sendRequestByCode = mutation({
   args: { code: v.string() },
-  handler: async (ctx, args): Promise<{ result: "sent" | "accepted" | "not_found" }> => {
+  handler: async (ctx, args): Promise<RequestResult> => {
     const me = await requireUserId(ctx)
     const code = normalizeCode(args.code)
     if (!code) throw new ConvexError("Enter a friend code.")
@@ -149,31 +185,22 @@ export const sendRequestByCode = mutation({
       .withIndex("by_friendCode", (q) => q.eq("friendCode", code))
       .unique()
     if (!target) return { result: "not_found" }
-    if (target.userId === me) throw new ConvexError("That's your own code.")
+    return await requestFriendship(ctx, me, target)
+  },
+})
 
-    const existing = await findFriendship(ctx, me, target.userId)
-    if (existing) {
-      if (existing.status === "accepted") {
-        throw new ConvexError(`You and ${target.displayName} are already friends.`)
-      }
-      // Pending. If they sent it to me, accept it; if I sent it, it's a no-op.
-      if (existing.addresseeId === me) {
-        await ctx.db.patch(existing._id, {
-          status: "accepted",
-          respondedAt: Date.now(),
-        })
-        return { result: "accepted" }
-      }
-      throw new ConvexError("You've already sent them a request.")
-    }
-
-    await ctx.db.insert("friendships", {
-      requesterId: me,
-      addresseeId: target.userId,
-      status: "pending",
-      createdAt: Date.now(),
-    })
-    return { result: "sent" }
+// Send a request to a profile the caller already resolved — the share-link page,
+// right after users.lookupProfileByCode spent this visit's friendCodeLookup
+// token. Not throttled again: it takes an opaque Clerk user id (only learned from
+// a code lookup or a friend list), not a short guessable code, so it can't be
+// used to walk the code space.
+export const sendRequestToUser = mutation({
+  args: { userId: v.string() },
+  handler: async (ctx, args): Promise<RequestResult> => {
+    const me = await requireUserId(ctx)
+    const target = await profileFor(ctx, args.userId)
+    if (!target) return { result: "not_found" }
+    return await requestFriendship(ctx, me, target)
   },
 })
 

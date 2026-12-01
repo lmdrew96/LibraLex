@@ -1,7 +1,7 @@
 import { internalAction, internalMutation, internalQuery } from "./_generated/server"
 import type { MutationCtx } from "./_generated/server"
 import { internal } from "./_generated/api"
-import { v } from "convex/values"
+import { ConvexError, v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
 import { bookKey, sameBook } from "./bookIdentity"
 import { enrichBook } from "./enrich"
@@ -348,6 +348,31 @@ export const retryMissingDetails = internalMutation({
 // would show up on no list at all, so that combination is refused.
 export const UNREAD_UNOWNED_MESSAGE =
   "Books you don't own live in History, so they can't be unread. Mark it reading or read, or move it to a shelf first."
+
+/** The edit rules every book-update path enforces (books.updateBook and the MCP
+ *  door's setReadingStatusForUser), so the web and chat can't drift apart:
+ *  no unread "Don't own" book, text length caps, and a whole-number 1–5 rating.
+ *  Fields left undefined keep the book's current value. */
+export const assertValidBookEdit = (
+  book: Pick<Doc<"books">, "ownership" | "readStatus">,
+  edit: {
+    ownership?: StoredOwnership
+    readStatus?: ReadStatus
+    rating?: number | null
+    title?: string
+    review?: string
+  },
+): void => {
+  if ((edit.ownership ?? book.ownership) === "none" && (edit.readStatus ?? book.readStatus) === "unread") {
+    throw new ConvexError(UNREAD_UNOWNED_MESSAGE)
+  }
+  assertMaxLength(edit.title, TEXT_LIMITS.title, "Title")
+  assertMaxLength(edit.review, TEXT_LIMITS.review, "Review")
+  const { rating } = edit
+  if (rating !== undefined && rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) {
+    throw new ConvexError("Rating must be a whole number from 1 to 5.")
+  }
+}
 
 // Date stamps for a read-status change. Starting a book stamps startedAt the
 // first time, and again on a RE-read (read → reading). Finishing stamps finishedAt

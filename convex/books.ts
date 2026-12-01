@@ -1,10 +1,9 @@
 import { action, mutation, query } from "./_generated/server"
-import { ConvexError, v } from "convex/values"
+import { v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import { normalizeAuthors } from "./normalize"
-import { assertMaxLength, TEXT_LIMITS } from "./util"
-import { UNREAD_UNOWNED_MESSAGE, addOrMoveBook, readStatusStamps, rollTasteOnStart, type AddResult } from "./shelfAdd"
+import { addOrMoveBook, assertValidBookEdit, readStatusStamps, rollTasteOnStart, type AddResult } from "./shelfAdd"
 import { internal } from "./_generated/api"
 import { deleteEmbedding } from "./bookEmbeddings"
 
@@ -184,14 +183,7 @@ export const updateBook = mutation({
     const now = Date.now()
 
     const { finishedAt: finishedAtInput, rating, ...patch } = args.patch
-    if ((patch.ownership ?? book.ownership) === "none" && (patch.readStatus ?? book.readStatus) === "unread") {
-      throw new ConvexError(UNREAD_UNOWNED_MESSAGE)
-    }
-    assertMaxLength(patch.title, TEXT_LIMITS.title, "Title")
-    assertMaxLength(patch.review, TEXT_LIMITS.review, "Review")
-    if (rating !== undefined && rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) {
-      throw new ConvexError("Rating must be a whole number from 1 to 5.")
-    }
+    assertValidBookEdit(book, { ...patch, rating })
     const updates: Partial<Doc<"books">> = { ...patch }
     // null clears the rating (an undefined patch value removes the field in Convex).
     if (rating !== undefined) updates.rating = rating ?? undefined

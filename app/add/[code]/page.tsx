@@ -21,7 +21,9 @@ export default function AddByCodePage({
 }) {
   const { code } = use(params)
   const lookup = useMutation(api.users.lookupProfileByCode)
-  const sendRequest = useMutation(api.friends.sendRequestByCode)
+  // The lookup already spent this visit's friend-code token, so the send goes
+  // to the resolved profile instead of re-spending one on the code.
+  const sendRequest = useMutation(api.friends.sendRequestToUser)
   const router = useRouter()
   const [sending, setSending] = useState(false)
   // undefined = looking up, null = no match. The lookup is a rate-limited
@@ -47,10 +49,10 @@ export default function AddByCodePage({
   }, [code, lookup, isAuthenticated])
 
   const send = async () => {
-    if (sending) return
+    if (sending || !profile) return
     setSending(true)
     try {
-      const { result } = await sendRequest({ code })
+      const { result } = await sendRequest({ userId: profile.userId })
       if (result === "not_found") {
         toast.error("No reader has that code.")
         setSending(false)

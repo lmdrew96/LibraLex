@@ -20,27 +20,37 @@ const NAV = [
   { href: "/recs", label: "Recs", icon: Sparkles },
 ] as const
 
-// Keeps the caller's profile (and friend code) minted + in sync with Clerk on
-// every authenticated load. Invisible — this is the universal authed wrapper, so
+// What this page load last sent to ensureProfile. AppShell remounts on every
+// navigation, so module scope (not a ref) is what makes the sync run once per
+// session — and again only if the name, avatar or zone actually changes.
+let lastProfileSync: string | null = null
+
+// Keeps the caller's profile (and friend code) minted + in sync with Clerk once
+// per authenticated session. Invisible — this is the universal authed wrapper, so
 // it's the natural place to guarantee a profile exists before any social view.
 function useProfileSync() {
   const { user, isLoaded } = useUser()
   const ensureProfile = useMutation(api.users.ensureProfile)
   const { isAuthenticated } = useConvexAuth()
 
+  const userId = user?.id
   const displayName =
     user?.fullName || user?.firstName || user?.username || "Reader"
   const avatarUrl = user?.imageUrl
 
   useEffect(() => {
-    if (!isLoaded || !user || !isAuthenticated) return
+    if (!isLoaded || !userId || !isAuthenticated) return
     // Capture the browser's IANA zone so server-side surfaces (the MCP reading
     // stats' "this year") use the user's local calendar, not UTC.
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    ensureProfile({ displayName, avatarUrl, timeZone }).catch((err: unknown) =>
-      console.error("ensureProfile failed", err),
-    )
-  }, [isLoaded, user, isAuthenticated, displayName, avatarUrl, ensureProfile])
+    const signature = JSON.stringify([userId, displayName, avatarUrl, timeZone])
+    if (lastProfileSync === signature) return
+    lastProfileSync = signature
+    ensureProfile({ displayName, avatarUrl, timeZone }).catch((err: unknown) => {
+      lastProfileSync = null // let the next navigation retry
+      console.error("ensureProfile failed", err)
+    })
+  }, [isLoaded, userId, isAuthenticated, displayName, avatarUrl, ensureProfile])
 }
 
 export function AppShell({ children }: { children: ReactNode }) {

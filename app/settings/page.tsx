@@ -37,12 +37,12 @@ export default function SettingsPage() {
   const { state: installState, install } = useInstallPrompt()
   const [busy, setBusy] = useState(false)
   const [undating, setUndating] = useState(false)
-  // Optimistic genre selection so chips toggle instantly; falls back to the live
-  // profile value until the first edit, and reverts on a failed save.
+  // Optimistic genre selection so chips toggle instantly. The draft only lives
+  // while a save is in flight; once it settles the live profile value takes over
+  // again, so a change made on another device shows up without a reload.
   const [genreDraft, setGenreDraft] = useState<string[] | null>(null)
   const selectedGenres = genreDraft ?? profile?.favoriteGenres ?? []
-  // Same optimistic pattern for shelf visibility: store the HIDDEN shelves, fall
-  // back to the live profile until first edit, revert on a failed save.
+  // Same optimistic pattern for shelf visibility (stores the HIDDEN shelves).
   const [hiddenDraft, setHiddenDraft] = useState<Ownership[] | null>(null)
   // A legacy "library" entry (the retired loans shelf) is dropped here, so the next
   // save stores only real shelves.
@@ -53,13 +53,13 @@ export default function SettingsPage() {
     const next = selectedGenres.includes(id)
       ? selectedGenres.filter((g) => g !== id)
       : [...selectedGenres, id]
-    const prev = selectedGenres
     setGenreDraft(next)
     try {
       await setFavoriteGenres({ genres: next })
     } catch {
-      setGenreDraft(prev)
       toast.error("Couldn't save your genres.")
+    } finally {
+      setGenreDraft(null)
     }
   }
 
@@ -67,13 +67,13 @@ export default function SettingsPage() {
     const next = hiddenShelves.includes(shelf)
       ? hiddenShelves.filter((s) => s !== shelf)
       : [...hiddenShelves, shelf]
-    const prev = hiddenShelves
     setHiddenDraft(next)
     try {
       await setHiddenShelves({ shelves: next })
     } catch {
-      setHiddenDraft(prev)
       toast.error("Couldn't save your visibility settings.")
+    } finally {
+      setHiddenDraft(null)
     }
   }
 
