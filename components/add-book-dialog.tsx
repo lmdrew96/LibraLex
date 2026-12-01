@@ -305,7 +305,7 @@ function SearchStep({
           />
           <button
             type="submit"
-            className="absolute right-1.5 top-1/2 h-9 -translate-y-1/2 rounded-full bg-teal px-4 text-sm font-medium text-surface transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className="absolute right-1.5 top-1/2 h-9 -translate-y-1/2 rounded-full bg-accent px-4 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
           >
             Search
           </button>
@@ -314,7 +314,7 @@ function SearchStep({
           type="button"
           onClick={onScan}
           aria-label="Scan a barcode"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal text-surface transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
         >
           <ScanBarcode className="h-5 w-5" />
         </button>

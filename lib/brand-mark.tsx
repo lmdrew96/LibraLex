@@ -17,7 +17,7 @@ export function bookMark(s: number): React.ReactElement {
         height: s,
         alignItems: "center",
         justifyContent: "center",
-        background: "linear-gradient(145deg, #41386b 0%, #464e3e 100%)",
+        background: "linear-gradient(145deg, #2f2852 0%, #16132a 100%)",
       }}
     >
       <div
@@ -26,14 +26,14 @@ export function bookMark(s: number): React.ReactElement {
           position: "relative",
           width: s * 0.46,
           height: s * 0.6,
-          background: "#ebeed5",
+          background: "#eaf0e9",
           borderRadius: s * 0.05,
           boxShadow: `0 ${s * 0.02}px ${s * 0.05}px rgba(0,0,0,0.35)`,
           overflow: "hidden",
         }}
       >
         {/* spine */}
-        <div style={{ width: s * 0.1, height: "100%", background: "#7a70ba" }} />
+        <div style={{ width: s * 0.1, height: "100%", background: "#c995dc" }} />
         {/* page lines */}
         <div
           style={{
@@ -45,8 +45,8 @@ export function bookMark(s: number): React.ReactElement {
             gap: s * 0.06,
           }}
         >
-          <div style={{ width: s * 0.2, height: s * 0.025, background: "#b0c49c", borderRadius: s * 0.02 }} />
-          <div style={{ width: s * 0.15, height: s * 0.025, background: "#b0c49c", borderRadius: s * 0.02 }} />
+          <div style={{ width: s * 0.2, height: s * 0.025, background: "#d6b26b", borderRadius: s * 0.02 }} />
+          <div style={{ width: s * 0.15, height: s * 0.025, background: "#d6b26b", borderRadius: s * 0.02 }} />
         </div>
       </div>
     </div>

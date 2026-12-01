@@ -10,10 +10,10 @@ export default function manifest(): MetadataRoute.Manifest {
       "Your shelf, digitized — catalog what you own, want, and read.",
     start_url: "/",
     display: "standalone",
-    background_color: "#ebeed5", // surface (light)
+    background_color: "#dbe5dc", // surface (light)
     // Matches layout.tsx's viewport themeColor (the page surface), so an installed
     // app's title bar is the same color as the page under it, not a dark band.
-    theme_color: "#ebeed5",
+    theme_color: "#dbe5dc",
     icons: [
       { src: "/icon-192", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512", sizes: "512x512", type: "image/png", purpose: "any" },

@@ -1,6 +1,7 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
-import { Fraunces, Libre_Franklin, Geist_Mono } from "next/font/google"
+import { Geist_Mono } from "next/font/google"
+import localFont from "next/font/local"
 import { ClerkProvider } from "@clerk/nextjs"
 import { Toaster } from "sonner"
 import { ConvexClientProvider } from "@/components/providers/convex-client-provider"
@@ -15,18 +16,22 @@ const themeInitScript = `
 (function(){try{var t=localStorage.getItem('libralex-theme');var d=t==='dark'||((t===null||t==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();
 `
 
-// Fraunces is a variable font — load it as variable (no pinned weight) with the
-// SOFT + WONK axes included so the brand `font-variation-settings` takes effect.
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  axes: ["SOFT", "WONK", "opsz"],
+// Self-hosted theme fonts (app/fonts). Ambery Garden is display-only — wordmark,
+// headings, book titles; TimeBurner is the body face (regular + bold; 500/600
+// requests resolve to the nearest file).
+const amberyGarden = localFont({
+  src: "./fonts/AmberyGarden.ttf",
+  variable: "--font-ambery-garden",
+  display: "swap",
 })
 
-const libreFranklin = Libre_Franklin({
-  subsets: ["latin"],
-  variable: "--font-libre-franklin",
-  weight: ["400", "500", "600"],
+const timeburner = localFont({
+  src: [
+    { path: "./fonts/Timeburner-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/Timeburner-Bold.ttf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-timeburner",
+  display: "swap",
 })
 
 const geistMono = Geist_Mono({
@@ -62,8 +67,8 @@ export const viewport: Viewport = {
   // Mirrors the surface/background tokens in app/globals.css so the mobile
   // browser chrome matches the active theme.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ebeed5" },
-    { media: "(prefers-color-scheme: dark)", color: "#201c36" },
+    { media: "(prefers-color-scheme: light)", color: "#dbe5dc" },
+    { media: "(prefers-color-scheme: dark)", color: "#16132a" },
   ],
 }
 
@@ -80,8 +85,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       // left a light card whose text inherited the dark theme's cream foreground.
       appearance={{
         variables: {
-          colorPrimary: "var(--color-ink)",
-          colorPrimaryForeground: "var(--color-surface)",
+          colorPrimary: "var(--color-accent)",
+          colorPrimaryForeground: "var(--color-on-accent)",
           colorBackground: "var(--color-card)",
           colorForeground: "var(--color-ink)",
           colorMutedForeground: "var(--color-teal)",
@@ -91,14 +96,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           colorInputForeground: "var(--color-ink)",
           colorDanger: "var(--color-overdue)",
           borderRadius: "16px",
-          fontFamily: "var(--font-libre-franklin), system-ui, sans-serif",
+          fontFamily: "var(--font-body)",
         },
       }}
     >
       <html
         lang="en"
         suppressHydrationWarning
-        className={`${fraunces.variable} ${libreFranklin.variable} ${geistMono.variable}`}
+        className={`${amberyGarden.variable} ${timeburner.variable} ${geistMono.variable}`}
       >
         <body className="antialiased">
           <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

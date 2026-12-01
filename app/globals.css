@@ -6,55 +6,50 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================
-   LibraLex — Wisteria & Vellum theme (light; dark mode below)
-   LibraLex's own literary palette (v0.42.0), not the ADHDesigns brand kit.
-   Token NAMES predate it and are kept for stability — read them as roles, not
-   hues: `teal` = moss secondary text, `gold` = wisteria accent, `mint`/`green` =
-   sage. Fonts are injected by
-   next/font in app/layout.tsx as --font-fraunces / -libre-franklin /
-   -geist-mono, then mapped to brand font tokens below.
+   LibraLex — Library theme (v0.62.0): "library at night" dark (the default
+   vibe) and "library green" light, bridged by plum (buttons, active tabs) and
+   brass (wordmark, page titles, stars) so both modes read as one app.
+   Token NAMES predate this palette and are kept for stability — read them as
+   roles, not hues:
+     surface  = page background      card     = panel
+     raised   = lifted panel / calm   lavender = lines, muted fills, skeletons
+     ink      = primary text         teal     = muted text, icons, focus rings
+     accent   = plum fill            on-accent = text on plum
+     brass    = page titles, wordmark, rating stars (via gold)
+   Fonts: Ambery Garden (display: wordmark, headings, book titles) and
+   TimeBurner (body), self-hosted via next/font/local in app/layout.tsx.
 
-   Dark mode lives entirely in the `html.dark` block below: because every
-   component reads these semantic --color-* tokens, re-theming is a matter of
-   reassigning the token VALUES, not editing components.
+   Dark mode lives entirely in the `html.dark` block below: every component
+   reads these --color-* tokens, so re-theming only reassigns VALUES.
    ============================================================ */
 @theme {
-  /* LibraLex palette — Wisteria / Vellum / Sage (custom, literary, ND-tuned).
-     Brand trio: Sage Leaf #b0c49c, Twilight Wisteria #41386b, Dusk Lavender #b1b4c8.
-     Vellum #ebeed5 (the pale, warm "old paper" cream) is the page surface; Wisteria
-     Bloom #7a70ba is the mid-tone accent. Text + active-fill roles are deepened/
-     lightened from these five so small text clears WCAG AA on the light surface;
-     brick stays a deliberate, non-palette state accent (see below). */
+  /* Day — library green. Cool pale sage page, bottle-green text, plum accents.
+     Muted and brass are a shade deeper than the Nov 30 specimen so they clear
+     AA on the page (muted 5.7:1, and 4.6:1 at the /90 opacity many labels use;
+     brass 4.7:1). */
+  --color-surface: #dbe5dc; /* sage page */
+  --color-card: #eaf0e9; /* panel */
+  --color-raised: #f5f8f3; /* lifted panel */
+  --color-lavender: #bccbbe; /* line */
+  --color-ink: #1c382a; /* bottle green — primary text */
+  --color-teal: #3f5c4c; /* muted text, icons, focus ring */
+  --color-accent: #76306a; /* plum — buttons, active tabs */
+  --color-on-accent: #f5eef3;
+  --color-brass: #7d5e24; /* page titles, wordmark */
 
-  /* Brand trio (faithful) */
-  --color-meadow: #b0c49c;
-  --color-indigo: #41386b;
-  --color-cerulean: #b1b4c8;
-
-  /* Mapped roles — existing token names so every component re-themes from here */
-  --color-teal: #464e3e; /* deepened Sage Leaf (moss) — secondary text, active fills, icons (AA on surface) */
-  --color-ink: #41386b; /* Twilight Wisteria — primary text + headings */
-  --color-surface: #ebeed5; /* Vellum — calm, warm "old paper" page background */
-  --color-card: #f7f8ee; /* Vellum, lifted toward white — raised card surface */
-  --color-mint: #b0c49c; /* Sage Leaf — "calm" surfaces/buttons */
-  --color-green: #b0c49c; /* Sage Leaf — success, read status, confirmations */
-  --color-lavender: #b1b4c8; /* Dusk Lavender — borders, muted fills, skeletons */
-  --color-purple: #7a70ba; /* Wisteria Bloom — decorative */
-  --color-olive: #727f65; /* muted moss — spare accent */
-  --color-scrim: #1e1830; /* deep wisteria-black — dialog backdrops + camera frame; dark in BOTH themes */
-
-  /* State accents. The "gold" token is repurposed as the bright Wisteria Bloom
-     accent (ratings, "reading" status, status dots). Due-soon deepens the same
-     wisteria toward legibility; overdue keeps a muted brick red as the single
-     deliberate alert — this palette has no natural "urgent" hue, and ND
-     state-signaling needs one. */
-  --color-gold: #7a70ba; /* Wisteria Bloom — ratings stars, reading status */
-  --color-due-soon: #625a95; /* deepened wisteria — loan "due soon" caution */
-  --color-overdue: #af3e37; /* muted brick — overdue alert (kept for clarity) */
+  /* Supporting roles */
+  --color-mint: var(--color-raised); /* "calm" buttons */
+  --color-green: #3f7a55; /* read status, confirmations */
+  --color-indigo: var(--color-accent); /* reading status dot */
+  --color-purple: var(--color-accent); /* decorative */
+  --color-olive: #6b7f72; /* spare muted accent */
+  --color-gold: var(--color-brass); /* rating stars */
+  --color-scrim: #0f0c1e; /* dialog backdrops + camera frame; dark in BOTH themes */
+  --color-overdue: #a63a33; /* brick — destructive actions */
 
   /* Typography — next/font variables, with graceful fallbacks */
-  --font-display: var(--font-fraunces), Georgia, serif;
-  --font-body: var(--font-libre-franklin), system-ui, sans-serif;
+  --font-display: var(--font-ambery-garden), Georgia, serif;
+  --font-body: var(--font-timeburner), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "Fira Code", monospace;
 
   /* Radii */
@@ -74,36 +69,27 @@ html {
 }
 
 /* ============================================================
-   Dark theme — Wisteria Night. Same five-color palette, inverted for a calm
-   dark surface: deep twilight-violet base (never pure black), warm Vellum
-   cream text (never pure white), accents brightened so they clear AA on the
-   dark surface. `html.dark` (specificity 0,1,1) outranks the @theme `:root`,
-   so these win regardless of source order. Only token VALUES change here.
+   Night — library at night. Deep violet base (never pure black), lavender-white
+   text, plum fills and brass highlights. `html.dark` (specificity 0,1,1)
+   outranks the @theme `:root`, so these win regardless of source order.
    ============================================================ */
 html.dark {
   color-scheme: dark;
 
-  /* Brand trio — brightened for legibility on a dark surface */
-  --color-meadow: #bccdab;
-  --color-indigo: #7a70ba;
-  --color-cerulean: #77778e;
+  --color-surface: #16132a;
+  --color-card: #221d3b;
+  --color-raised: #2f2852;
+  --color-lavender: #3d3466;
+  --color-ink: #efe9f7;
+  --color-teal: #b3a9cc;
+  --color-accent: #c995dc;
+  --color-on-accent: #1d1430;
+  --color-brass: #d6b26b;
 
-  /* Mapped roles */
-  --color-teal: #b0c49c; /* Sage Leaf — secondary text, icons, active fills (AA on the dark surface) */
-  --color-ink: #ebeed5; /* Vellum — primary text + headings */
-  --color-surface: #201c36; /* deep twilight-wisteria — calm page background */
-  --color-card: #41386b; /* Twilight Wisteria — cards sit above the surface */
-  --color-mint: #616c56; /* deep moss — "calm" surfaces/buttons (pairs with light ink) */
-  --color-green: #bccdab; /* brightened Sage Leaf — success, read status, confirmations */
-  --color-lavender: #77778e; /* mid wisteria-gray — borders, muted fills, skeletons */
-  --color-purple: #958dc8; /* brightened Wisteria Bloom — decorative */
-  --color-olive: #8e9984; /* muted moss — spare accent */
-  --color-scrim: #0b0914; /* near-black wisteria — must stay darker than the dark surface so dialogs dim, not lighten */
-
-  /* State accents */
-  --color-gold: #a29bcf; /* bright wisteria — ratings stars, reading status (pops on dark) */
-  --color-due-soon: #958dc8; /* brightened wisteria — loan "due soon" caution */
-  --color-overdue: #c77873; /* brightened brick — overdue alert reads on dark */
+  --color-green: #8fc49f;
+  --color-olive: #8e88a6;
+  --color-scrim: #07060f; /* must stay darker than the surface so dialogs dim, not lighten */
+  --color-overdue: #e08a80;
 
   /* Shadows — deeper so raised surfaces still separate on a dark background */
   --shadow-card: 0px 1px 2px rgba(0, 0, 0, 0.5), 0px 1px 1px rgba(0, 0, 0, 0.4);
@@ -125,9 +111,15 @@ h3,
 h4,
 .font-display {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 0, "WONK" 1;
+  /* Ambery Garden ships one weight; never fake a bold from it. */
+  font-synthesis-weight: none;
   color: var(--color-ink);
   line-height: 1.15;
+}
+
+/* Page titles are the brass highlight in both modes. */
+h1 {
+  color: var(--color-brass);
 }
 
 /* Cover placeholder gradient — used by <BookCover> when no image resolves.

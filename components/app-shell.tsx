@@ -74,7 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-surface">
       <header className="sticky top-0 z-30 border-b border-lavender bg-surface/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href="/" className="font-display text-2xl font-semibold text-ink">
+          <Link href="/" className="font-display text-2xl text-brass">
             LibraLex
           </Link>
           <div className="flex items-center gap-1.5 sm:gap-3">
@@ -86,7 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className={cn(
                 "flex h-11 w-11 items-center justify-center rounded-full transition-colors",
                 pathname.startsWith("/settings")
-                  ? "bg-teal text-surface"
+                  ? "bg-accent text-on-accent"
                   : "text-ink/85 hover:bg-lavender/60",
               )}
             >
@@ -108,7 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label={badge > 0 ? `${label}, ${badge} ${badgeNoun(href, badge)}` : label}
                 className={cn(
                   "relative flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors sm:px-4",
-                  active ? "bg-teal text-surface" : "text-ink/85 hover:bg-lavender/60",
+                  active ? "bg-accent text-on-accent" : "text-ink/85 hover:bg-lavender/60",
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -120,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <span
                     className={cn(
                       "ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold",
-                      active ? "bg-surface text-teal" : "bg-ink text-surface",
+                      active ? "bg-on-accent text-accent" : "bg-ink text-surface",
                     )}
                   >
                     {badge}

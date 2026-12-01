@@ -23,14 +23,14 @@ export default function GlobalError({
         {/* globals.css isn't loaded here, so the light/dark tokens are inlined —
             same values as app/globals.css, same theme choice as layout.tsx. */}
         <style>{`
-          :root { --surface:#ebeed5; --ink:#41386b; --teal:#464e3e; }
-          html.dark { --surface:#201c36; --ink:#ebeed5; --teal:#b0c49c; }
+          :root { --surface:#dbe5dc; --ink:#1c382a; --teal:#3f5c4c; --accent:#76306a; --on-accent:#f5eef3; }
+          html.dark { --surface:#16132a; --ink:#efe9f7; --teal:#b3a9cc; --accent:#c995dc; --on-accent:#1d1430; }
           body { margin:0; min-height:100dvh; display:flex; align-items:center; justify-content:center;
             padding:2rem; background:var(--surface); color:var(--ink); text-align:center;
             font-family:system-ui,-apple-system,sans-serif; }
           h1 { font-size:1.75rem; margin:0 0 .5rem; font-weight:600; }
           p { color:var(--teal); line-height:1.5; margin:0 0 1.5rem; }
-          button { background:var(--ink); color:var(--surface); border:none; border-radius:9999px;
+          button { background:var(--accent); color:var(--on-accent); border:none; border-radius:9999px;
             padding:.7rem 1.6rem; font-size:1rem; font-weight:500; cursor:pointer; min-height:44px; }
           button:focus-visible { outline:2px solid var(--teal); outline-offset:3px; }
         `}</style>

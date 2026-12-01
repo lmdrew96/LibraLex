@@ -48,7 +48,7 @@ export default function SearchPage() {
         />
         <button
           type="submit"
-          className="absolute right-1.5 top-1/2 h-9 -translate-y-1/2 rounded-full bg-teal px-4 text-sm font-medium text-surface transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+          className="absolute right-1.5 top-1/2 h-9 -translate-y-1/2 rounded-full bg-accent px-4 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
         >
           Search
         </button>

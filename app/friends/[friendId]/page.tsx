@@ -109,7 +109,7 @@ export default function FriendShelfPage({
                 className={cn(
                   "rounded-full px-4 py-1.5 text-sm pointer-coarse:py-3 font-medium transition-colors",
                   tab === key
-                    ? "bg-ink text-surface"
+                    ? "bg-accent text-on-accent"
                     : "bg-lavender/50 text-ink hover:bg-lavender",
                 )}
               >
@@ -130,7 +130,7 @@ export default function FriendShelfPage({
                   onClick={() => setHistoryTab(t.key)}
                   className={cn(
                     "rounded-full px-4 py-1.5 text-sm pointer-coarse:py-3 font-medium transition-colors",
-                    historyTab === t.key ? "bg-teal text-surface" : "text-ink/85 hover:bg-lavender/50",
+                    historyTab === t.key ? "bg-accent text-on-accent" : "text-ink/85 hover:bg-lavender/50",
                   )}
                 >
                   {t.label}

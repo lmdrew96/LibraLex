@@ -240,7 +240,7 @@ export default function SettingsPage() {
                   className={cn(
                     "rounded-full border px-3.5 py-1.5 text-sm pointer-coarse:py-3 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal",
                     on
-                      ? "border-teal bg-teal text-surface"
+                      ? "border-accent bg-accent text-on-accent"
                       : "border-lavender bg-card text-ink/80 hover:bg-lavender/50",
                   )}
                 >
@@ -280,7 +280,7 @@ export default function SettingsPage() {
                   className={cn(
                     "rounded-full border px-3.5 py-1.5 text-sm pointer-coarse:py-3 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal",
                     visible
-                      ? "border-teal bg-teal text-surface"
+                      ? "border-accent bg-accent text-on-accent"
                       : "border-lavender bg-card text-ink/80 hover:bg-lavender/50",
                   )}
                 >

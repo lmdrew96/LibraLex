@@ -18,8 +18,8 @@ export default function OpengraphImage() {
           height: "100%",
           justifyContent: "center",
           padding: 90,
-          background: "linear-gradient(135deg, #41386b 0%, #464e3e 60%, #7a70ba 100%)",
-          color: "#ebeed5",
+          background: "linear-gradient(135deg, #16132a 0%, #2f2852 60%, #1c382a 100%)",
+          color: "#efe9f7",
           fontFamily: "sans-serif",
         }}
       >
@@ -29,10 +29,10 @@ export default function OpengraphImage() {
         <div style={{ display: "flex", fontSize: 118, fontWeight: 700, letterSpacing: -3 }}>
           LibraLex
         </div>
-        <div style={{ display: "flex", fontSize: 46, color: "#b0c49c", marginTop: 6 }}>
+        <div style={{ display: "flex", fontSize: 46, color: "#d6b26b", marginTop: 6 }}>
           Your shelf, digitized
         </div>
-        <div style={{ display: "flex", fontSize: 30, color: "#b1b4c8", marginTop: 28, maxWidth: 880 }}>
+        <div style={{ display: "flex", fontSize: 30, color: "#b3a9cc", marginTop: 28, maxWidth: 880 }}>
           Catalog what you own, what you want, and everything you&apos;ve read.
         </div>
       </div>

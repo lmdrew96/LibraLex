@@ -58,7 +58,7 @@ export function HistoryView() {
             onClick={() => setTab(t.key)}
             className={cn(
               "rounded-full px-4 py-1.5 text-sm pointer-coarse:py-3 font-medium transition-colors",
-              tab === t.key ? "bg-teal text-surface" : "text-ink/85 hover:bg-lavender/50",
+              tab === t.key ? "bg-accent text-on-accent" : "text-ink/85 hover:bg-lavender/50",
             )}
           >
             {t.label}

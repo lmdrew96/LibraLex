@@ -71,7 +71,7 @@ export default function ShelfPage({
             aria-current={view === v.key ? "page" : undefined}
             className={cn(
               "rounded-full px-4 py-1.5 text-sm pointer-coarse:py-3 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal",
-              view === v.key ? "bg-teal text-surface" : "text-ink/85 hover:bg-lavender/50",
+              view === v.key ? "bg-accent text-on-accent" : "text-ink/85 hover:bg-lavender/50",
             )}
           >
             {v.label}
@@ -122,7 +122,7 @@ function OwnedView() {
                   className={cn(
                     "rounded-full px-4 py-1.5 text-sm pointer-coarse:py-3 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal",
                     filter === key
-                      ? "bg-ink text-surface"
+                      ? "bg-accent text-on-accent"
                       : "bg-lavender/50 text-ink hover:bg-lavender",
                   )}
                 >

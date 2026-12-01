@@ -153,7 +153,7 @@ export function RecommendDialog({
                         className={cn(
                           "flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition-colors",
                           selected
-                            ? "border-teal bg-teal/10"
+                            ? "border-accent bg-accent/10"
                             : "border-lavender hover:bg-lavender/40",
                         )}
                       >
