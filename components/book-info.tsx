@@ -70,7 +70,7 @@ function Expandable({ text, clamp }: { text: string; clamp: string }) {
     <div>
       <p
         className={cn(
-          "whitespace-pre-line text-sm leading-relaxed text-ink/90",
+          "whitespace-pre-line text-base leading-relaxed text-ink/90",
           !open && long && clamp,
         )}
       >
@@ -79,7 +79,7 @@ function Expandable({ text, clamp }: { text: string; clamp: string }) {
       {long && (
         <button
           onClick={() => setOpen((o) => !o)}
-          className="mt-1 text-xs font-medium text-teal underline-offset-2 hover:underline pointer-coarse:py-3"
+          className="mt-1 text-sm font-medium text-teal underline-offset-2 hover:underline pointer-coarse:py-3"
         >
           {open ? "Show less" : "Read more"}
         </button>
