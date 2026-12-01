@@ -1,25 +1,34 @@
 "use client"
 
-import { use, useMemo, useState } from "react"
+import { use, useMemo } from "react"
 import Link from "next/link"
 import { useQuery } from "convex/react"
 import { ArrowLeft, Users } from "lucide-react"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import type { SharedBook } from "@/convex/shelf"
+import { useUrlParam } from "@/lib/use-url-param"
 import { cn } from "@/lib/utils"
 import { AppShell } from "@/components/app-shell"
 import { FriendAvatar } from "@/components/friend-avatar"
 import { FriendBookCard } from "@/components/friend-book-card"
 import { Skeleton } from "@/components/ui/skeleton"
 
-type Tab = "owned" | "wishlist" | "reading" | "read"
+// Same views as your own Shelf: Owned, Wishlist, and History (Reading / Read
+// across every shelf). Both live in the URL so Back returns to the same view.
+type Tab = "owned" | "wishlist" | "history"
+type HistoryTab = "reading" | "read"
+const TAB_KEYS = ["owned", "wishlist", "history"] as const satisfies readonly Tab[]
+const HISTORY_KEYS = ["reading", "read"] as const satisfies readonly HistoryTab[]
 
 const TABS: { key: Tab; label: string; match: (b: SharedBook) => boolean }[] = [
   { key: "owned", label: "Owned", match: (b) => b.ownership === "owned" },
   { key: "wishlist", label: "Wishlist", match: (b) => b.ownership === "wishlist" },
-  { key: "reading", label: "Reading", match: (b) => b.readStatus === "reading" },
-  { key: "read", label: "Read", match: (b) => b.readStatus === "read" },
+  { key: "history", label: "History", match: (b) => b.readStatus !== "unread" },
+]
+const HISTORY_TABS: { key: HistoryTab; label: string }[] = [
+  { key: "reading", label: "Reading" },
+  { key: "read", label: "Read" },
 ]
 
 export default function FriendShelfPage({
@@ -31,19 +40,21 @@ export default function FriendShelfPage({
   const shelf = useQuery(api.shelf.getFriendShelf, {
     friendId: friendId as Id<"users">,
   })
-  const [tab, setTab] = useState<Tab>("owned")
+  const [tab, setTab] = useUrlParam<Tab>("view", TAB_KEYS, "owned")
+  const [historyTab, setHistoryTab] = useUrlParam<HistoryTab>("tab", HISTORY_KEYS, "reading")
 
   const counts = useMemo(() => {
-    const c: Record<Tab, number> = { owned: 0, wishlist: 0, reading: 0, read: 0 }
+    const c: Record<Tab, number> = { owned: 0, wishlist: 0, history: 0 }
     if (shelf) for (const t of TABS) c[t.key] = shelf.books.filter(t.match).length
     return c
   }, [shelf])
 
   const shown = useMemo(() => {
     if (!shelf) return []
+    if (tab === "history") return shelf.books.filter((b) => b.readStatus === historyTab)
     const matcher = TABS.find((t) => t.key === tab)!.match
     return shelf.books.filter(matcher)
-  }, [shelf, tab])
+  }, [shelf, tab, historyTab])
 
   return (
     <AppShell>
@@ -110,9 +121,31 @@ export default function FriendShelfPage({
             ))}
           </div>
 
+          {tab === "history" && (
+            <div className="mb-5 inline-flex rounded-full border border-lavender bg-card p-1">
+              {HISTORY_TABS.map((t) => (
+                <button
+                  key={t.key}
+                  aria-pressed={historyTab === t.key}
+                  onClick={() => setHistoryTab(t.key)}
+                  className={cn(
+                    "rounded-full px-4 py-1.5 text-sm pointer-coarse:py-3 font-medium transition-colors",
+                    historyTab === t.key ? "bg-teal text-surface" : "text-ink/85 hover:bg-lavender/50",
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {shown.length === 0 ? (
             <p className="py-12 text-center text-teal">
-              Nothing on the {TABS.find((t) => t.key === tab)!.label.toLowerCase()} shelf yet.
+              {tab === "history"
+                ? historyTab === "reading"
+                  ? "Not reading anything right now."
+                  : "No finished books yet."
+                : `Nothing on the ${tab} shelf yet.`}
             </p>
           ) : (
             <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">

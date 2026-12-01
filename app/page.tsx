@@ -1,11 +1,12 @@
 "use client"
 
-import { use, useMemo, useState } from "react"
+import { use, useMemo } from "react"
 import Link from "next/link"
 import { useQuery } from "convex/react"
 import { BookMarked } from "lucide-react"
 import { api } from "@/convex/_generated/api"
 import type { ReadStatus } from "@/lib/types"
+import { useUrlParam } from "@/lib/use-url-param"
 import { cn } from "@/lib/utils"
 import { AppShell } from "@/components/app-shell"
 import { AddBookDialog } from "@/components/add-book-dialog"
@@ -18,7 +19,9 @@ import { WishlistView } from "@/components/wishlist-view"
 
 // Shelf holds every "my books" view — Owned, Wishlist, History — so the top nav
 // fits a phone. The view lives in the URL (?view=) so the old /wishlist and
-// /history routes can redirect straight to it and Back works as expected.
+// /history routes can redirect straight to it and Back works as expected. Filter,
+// sort and the History tab live there too (?status=, ?sort=, ?tab=), so Back from
+// a book page returns to exactly the list you left.
 type View = "owned" | "wishlist" | "history"
 const VIEWS: { key: View; label: string; href: string }[] = [
   { key: "owned", label: "Owned", href: "/" },
@@ -30,6 +33,9 @@ const toView = (raw: string | string[] | undefined): View =>
 
 type Filter = "all" | ReadStatus
 type Sort = "added" | "title" | "author"
+
+const FILTER_KEYS = ["all", "unread", "reading", "read"] as const satisfies readonly Filter[]
+const SORT_KEYS = ["added", "title", "author"] as const satisfies readonly Sort[]
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "all", label: "All" },
@@ -79,11 +85,11 @@ export default function ShelfPage({
 
 function OwnedView() {
   const books = useQuery(api.books.listBooks, { ownership: "owned" })
-  // Whole library (any shelf) feeds the "Read next" card — taste from read books,
-  // candidates from unread. The browse carousels now live on the Recs page.
+  // Whole library (any shelf) feeds the "Read next" card's taste profile, and
+  // tells an empty Owned shelf apart from a brand-new account.
   const allBooks = useQuery(api.books.listBooks, {})
-  const [filter, setFilter] = useState<Filter>("all")
-  const [sort, setSort] = useState<Sort>("added")
+  const [filter, setFilter] = useUrlParam<Filter>("status", FILTER_KEYS, "all")
+  const [sort, setSort] = useUrlParam<Sort>("sort", SORT_KEYS, "added")
 
   const shown = useMemo(() => {
     if (!books) return []
@@ -100,12 +106,7 @@ function OwnedView() {
       {books === undefined ? (
         <BookGridSkeleton />
       ) : books.length === 0 ? (
-        <EmptyState
-          icon={BookMarked}
-          title="Your shelf is empty"
-          message="Add the books you own and watch your shelf fill up. Search pulls in covers and details automatically."
-          action={<AddBookDialog />}
-        />
+        <OwnedEmpty otherBooks={allBooks?.length ?? 0} />
       ) : (
         <div className="flex flex-col gap-6">
           {allBooks && allBooks.length > 0 && <ReadNext books={allBooks} />}
@@ -155,5 +156,28 @@ function OwnedView() {
         </div>
       )}
     </div>
+  )
+}
+
+// No owned books. A brand-new account gets the welcome; someone with books on
+// Wishlist or History is told where those are instead of "your shelf is empty".
+function OwnedEmpty({ otherBooks }: { otherBooks: number }) {
+  if (otherBooks === 0) {
+    return (
+      <EmptyState
+        icon={BookMarked}
+        title="Your shelf is empty"
+        message="Add the books you own and watch your shelf fill up. Search pulls in covers and details automatically."
+        action={<AddBookDialog />}
+      />
+    )
+  }
+  return (
+    <EmptyState
+      icon={BookMarked}
+      title="No owned books yet"
+      message={`This view shows books you own. Your ${otherBooks === 1 ? "other book is" : `${otherBooks} other books are`} under Wishlist and History.`}
+      action={<AddBookDialog />}
+    />
   )
 }

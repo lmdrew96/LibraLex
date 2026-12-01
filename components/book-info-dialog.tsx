@@ -24,6 +24,10 @@ export type BookInfoSubject = {
   coverUrl?: string
   firstPublishYear?: number
   pageCount?: number
+  // Stored enrichment, when the caller has it (a friend's shelf book). A stored
+  // description skips the live /api/book-info lookup entirely.
+  description?: string
+  subjects?: string[]
 }
 
 /** Reusable book-info dialog: cover + summary + subjects, fetched lazily on
@@ -51,11 +55,14 @@ export function BookInfoDialog({
   const open = controlledOpen ?? internalOpen
   const setOpen = onOpenChange ?? setInternalOpen
 
-  const { data, loading } = useBookInfo({
-    title: open ? book.title : "",
-    author: open ? book.authors[0] : undefined,
-    isbn: open ? book.isbn : undefined,
+  const stored = book.description ? { description: book.description, subjects: book.subjects ?? [] } : null
+  const fetched = useBookInfo({
+    title: open && !stored ? book.title : "",
+    author: open && !stored ? book.authors[0] : undefined,
+    isbn: open && !stored ? book.isbn : undefined,
   })
+  const data = stored ?? fetched.data
+  const loading = stored ? false : fetched.loading
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

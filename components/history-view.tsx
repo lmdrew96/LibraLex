@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
 import Link from "next/link"
 import { useQuery } from "convex/react"
 import { formatDistanceToNow } from "date-fns"
 import { BookOpen } from "lucide-react"
 import { api } from "@/convex/_generated/api"
+import { useUrlParam } from "@/lib/use-url-param"
 import { cn } from "@/lib/utils"
 import { AddBookDialog } from "@/components/add-book-dialog"
 import { BookCover } from "@/components/book-cover"
@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 
 type Tab = "reading" | "read"
+const TAB_KEYS = ["reading", "read"] as const satisfies readonly Tab[]
 const TABS: { key: Tab; label: string }[] = [
   { key: "reading", label: "Reading" },
   { key: "read", label: "Read" },
@@ -33,7 +34,7 @@ const EMPTY: Record<Tab, { title: string; message: string }> = {
 // The History view of the Shelf page (/?view=history). Was its own /history tab
 // until v0.50 folded it into Shelf to fit the nav on phones.
 export function HistoryView() {
-  const [tab, setTab] = useState<Tab>("reading")
+  const [tab, setTab] = useUrlParam<Tab>("tab", TAB_KEYS, "reading")
   // Ownership-agnostic by design: a book you're reading or have read lives on every
   // shelf — owned and "Don't own" reads that aren't in your collection.
   const rows = useQuery(api.books.listBooks, { readStatus: tab })

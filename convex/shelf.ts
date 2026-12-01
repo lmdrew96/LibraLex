@@ -20,6 +20,7 @@ export type SharedBook = {
   firstPublishYear?: number
   pageCount?: number
   subjects?: string[] // the recommender's primary signal — carried so cross-shelf recs can score a friend's books
+  description?: string // stored enrichment, so opening a friend's book needs no live lookup
   ownership: Doc<"books">["ownership"]
   readStatus: Doc<"books">["readStatus"]
   rating?: number
@@ -38,6 +39,7 @@ const toSharedBook = (b: Doc<"books">): SharedBook => ({
   firstPublishYear: b.firstPublishYear,
   pageCount: b.pageCount,
   subjects: b.subjects,
+  description: b.description,
   ownership: b.ownership,
   readStatus: b.readStatus,
   rating: b.rating,
