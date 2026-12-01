@@ -6,6 +6,7 @@ import { normalizeAuthors } from "./normalize"
 import { addOrMoveBook, assertValidBookEdit, readStatusStamps, rollTasteOnStart, type AddResult } from "./shelfAdd"
 import { internal } from "./_generated/api"
 import { deleteEmbedding } from "./bookEmbeddings"
+import type { CatalogCorrection } from "./catalogCorrection"
 
 // Cached enrichment fields shared by addBook + the re-fetch action. Optional —
 // produced by the enrich-once pipeline (lib/enrich.ts), stored so reads need no
@@ -258,12 +259,20 @@ export const refetchMetadata = action({
   // a before/after comparison is the only honest "refreshed" signal for the UI.
   // `matched` tells "already up to date" apart from "no catalog found it" (the
   // catalog clients swallow errors, so not-found and unreachable look alike).
-  handler: async (ctx, args): Promise<{ updated: boolean; matched: boolean }> => {
+  // `correction` is the ISBN match's title/authors when they disagree with the
+  // saved ones — offered on the book page, applied only if the reader accepts.
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ updated: boolean; matched: boolean; correction: CatalogCorrection | null }> => {
     const identity = await ctx.auth.getUserIdentity()
     if (!identity) throw new Error("Not authenticated")
     const book = await ctx.runQuery(internal.shelfAdd._getBook, { id: args.id })
     if (!book || book.userId !== identity.tokenIdentifier) throw new Error("Book not found")
-    const { matched } = await ctx.runAction(internal.shelfAdd.enrichBookById, { id: args.id, refresh: true })
+    const { matched, correction } = await ctx.runAction(internal.shelfAdd.enrichBookById, {
+      id: args.id,
+      refresh: true,
+    })
     const after = await ctx.runQuery(internal.shelfAdd._getBook, { id: args.id })
     const snapshot = (b: typeof book | null): string =>
       JSON.stringify(
@@ -272,7 +281,7 @@ export const refetchMetadata = action({
           b.categories, b.subjects, b.averageRating, b.ratingsCount, b.hasEmbedding,
         ],
       )
-    return { updated: snapshot(book) !== snapshot(after), matched }
+    return { updated: snapshot(book) !== snapshot(after), matched, correction }
   },
 })
 

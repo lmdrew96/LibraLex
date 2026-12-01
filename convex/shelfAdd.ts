@@ -9,6 +9,7 @@ import { embedBookWithRetry } from "./embed"
 import { normalizeAuthors, normalizeSubjects, sanitizeYear } from "./normalize"
 import { embeddingFor, hasEmbedding, saveEmbedding } from "./bookEmbeddings"
 import { countTowardTaste } from "./tasteVector"
+import { catalogCorrection, type CatalogCorrection } from "./catalogCorrection"
 import { assertMaxLength, TEXT_LIMITS } from "./util"
 
 // The ONE write path for putting a book on someone's shelf — used by the web
@@ -207,9 +208,12 @@ export const _applyServerEnrichment = internalMutation({
 // embed-backfill cron. Best-effort: a failed lookup leaves the row as it was.
 export const enrichBookById = internalAction({
   args: { id: v.id("books"), refresh: v.optional(v.boolean()) },
-  handler: async (ctx, { id, refresh }): Promise<{ embedFailed: boolean; matched: boolean }> => {
+  handler: async (
+    ctx,
+    { id, refresh },
+  ): Promise<{ embedFailed: boolean; matched: boolean; correction: CatalogCorrection | null }> => {
     const book = await ctx.runQuery(internal.shelfAdd._getBook, { id })
-    if (!book) return { embedFailed: false, matched: false }
+    if (!book) return { embedFailed: false, matched: false, correction: null }
     const enriched = await enrichBook({
       title: book.title,
       authors: book.authors,
@@ -241,7 +245,13 @@ export const enrichBookById = internalAction({
         })) ?? undefined)
     const embedFailed = !book.hasEmbedding && !embedding
     const matched = enriched?.matched ?? false
-    if (!enriched && !embedding) return { embedFailed, matched }
+    // Only an explicit re-fetch offers a title/author correction; add-time and
+    // background enrichment never ask.
+    const correction =
+      refresh && enriched?.isbnMatch
+        ? catalogCorrection(book, enriched.isbnMatch, { isComic: enriched.isbnMatch.isComic })
+        : null
+    if (!enriched && !embedding) return { embedFailed, matched, correction }
     await ctx.runMutation(internal.shelfAdd._applyServerEnrichment, {
       id,
       authors: enriched?.authors ?? book.authors,
@@ -257,7 +267,7 @@ export const enrichBookById = internalAction({
       ratingsCount: enriched?.ratingsCount,
       embedding,
     })
-    return { embedFailed, matched }
+    return { embedFailed, matched, correction }
   },
 })
 

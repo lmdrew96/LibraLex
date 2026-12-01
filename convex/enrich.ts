@@ -57,14 +57,15 @@ const firstOf = <T>(...vals: (T | undefined)[]): T | undefined =>
 export const enrichBook = async (
   candidate: EnrichedBook,
   opts: { refresh?: boolean } = {},
-): Promise<EnrichedBook & { matched: boolean }> => {
+): Promise<EnrichedBook & { matched: boolean; isbnMatch?: { title: string; authors: string[]; isComic: boolean } }> => {
   const isbn = candidate.isbn
   // ISBN-exact first; without an ISBN (or when it misses — a mismatched/unindexed
   // edition code), fall back to a title+author search. Without this, any book
   // that was catalogued pre-Google-Books-migration (matched by title/author, no
   // ISBN stored) can never get a cover or other enrichment.
+  const byIsbn = isbn ? await fetchVolumeByIsbn(isbn) : null
   const gb =
-    (isbn ? await fetchVolumeByIsbn(isbn) : null) ??
+    byIsbn ??
     (await fetchVolumeByTitleAuthor(candidate.title, candidate.authors[0], { langRestrict: "en" }))
 
   // Authors: GB wins for prose; for comics GB drops the artist, so keep whatever
@@ -128,5 +129,10 @@ export const enrichBook = async (
     averageRating: gb?.averageRating,
     ratingsCount: gb?.ratingsCount,
     matched: Boolean(gb || descVolume || ol),
+    // The ISBN-exact volume's own title/authors — the only match trusted enough to
+    // offer as a correction to saved ones (convex/catalogCorrection.ts).
+    isbnMatch: byIsbn
+      ? { title: byIsbn.title, authors: byIsbn.authors, isComic: isComicCategory(byIsbn.categories) }
+      : undefined,
   }
 }

@@ -7,6 +7,7 @@ import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react"
 import { toast } from "sonner"
 import { ArrowLeft, ImagePlus, Loader2, RefreshCw, Share2, Star, Trash2 } from "lucide-react"
 import { api } from "@/convex/_generated/api"
+import type { CatalogCorrection } from "@/convex/catalogCorrection"
 import type { Id } from "@/convex/_generated/dataModel"
 import type { BookInfo as BookInfoData, BookWithCover, Ownership, ReadStatus } from "@/lib/types"
 import { OWNERSHIP_LABELS, READ_STATUS_LABELS } from "@/lib/types"
@@ -52,6 +53,9 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
 
   const [review, setReview] = useState<string | null>(null)
   const [refetching, setRefetching] = useState(false)
+  // The catalog's title/authors from an ISBN-exact re-fetch, when they disagree
+  // with what's saved. Shown as an offer; nothing changes unless accepted.
+  const [correction, setCorrection] = useState<CatalogCorrection | null>(null)
 
   // Prefer the cached enrichment (zero external calls). Fall back to an on-demand
   // fetch only when those fields aren't populated yet — an older record before the
@@ -71,14 +75,27 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
     if (!book || refetching) return
     setRefetching(true)
     try {
-      const { updated, matched } = await refetch({ id: book._id })
+      const { updated, matched, correction: offer } = await refetch({ id: book._id })
+      setCorrection(offer)
       if (updated) toast.success("Metadata refreshed.")
+      else if (offer) toast("The catalog lists this book differently — see below.")
       else if (matched) toast("Already up to date — the catalogs have nothing new for this book.")
       else toast("Couldn't find this book in Google Books or Open Library (or they're unreachable right now).")
     } catch {
       toast.error("Couldn't refresh metadata.")
     } finally {
       setRefetching(false)
+    }
+  }
+
+  const acceptCorrection = async () => {
+    if (!book || !correction) return
+    try {
+      await updateBook({ id: book._id, patch: { title: correction.title, authors: correction.authors } })
+      setCorrection(null)
+      toast.success("Updated from the catalog.")
+    } catch {
+      toast.error("Couldn't update the book.")
     }
   }
 
@@ -395,6 +412,42 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
             Re-fetch metadata
           </Button>
         </div>
+        {correction && (
+          <div
+            role="region"
+            aria-label="Catalog correction"
+            className="mb-5 rounded-2xl border border-lavender bg-card p-4 text-sm"
+          >
+            <p className="font-medium text-ink">The catalog lists this ISBN as:</p>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              {correction.title !== undefined && (
+                <>
+                  <dt className="text-teal">Title</dt>
+                  <dd className="text-ink">
+                    {correction.title} <span className="text-teal">(you have “{book.title}”)</span>
+                  </dd>
+                </>
+              )}
+              {correction.authors !== undefined && (
+                <>
+                  <dt className="text-teal">Author</dt>
+                  <dd className="text-ink">
+                    {correction.authors.join(", ")}{" "}
+                    <span className="text-teal">(you have “{book.authors.join(", ") || "none"}”)</span>
+                  </dd>
+                </>
+              )}
+            </dl>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" onClick={acceptCorrection}>
+                Use the catalog&apos;s version
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setCorrection(null)}>
+                Keep mine
+              </Button>
+            </div>
+          </div>
+        )}
         <BookInfo
           data={
             hasCachedInfo
