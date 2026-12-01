@@ -45,7 +45,7 @@ Nae is the only real user (plus her test account and Trae's unused June tester a
 
 ## Phase 0: before any code
 - [x] **Backup** (Dec 1): `npx convex export --prod --include-file-storage` → `~/Backups/libralex/convex-prod-2026-12-01-with-files.zip` (outside the repo). The flag matters: without it the 5 uploaded covers are missing.
-- [x] **Baseline** (Dec 1): books 162 (owned 85, wishlist 33, none 30, library 14), users 3 (2 own books), friendships 1, recommendations 1, recPicks 1, dismissedBooks 67, stored cover files 5. Not ported: bookEmbeddings 162, catalogBooks 2163, discoveryCache 16.
+- [x] **Baseline** (Dec 1): books 163 (owned 85, wishlist 33, none 31, library 14; an earlier `wc -l` count said 162 because the file has no final newline), users 3 (2 own books), friendships 1, recommendations 1, recPicks 1, dismissedBooks 67, stored cover files 5. Not ported: bookEmbeddings 162, catalogBooks 2163, discoveryCache 16.
 - [x] `libraryToNone` had **not** run on prod (14 library rows). The import applies the same rule: read/reading → `none`, unread → `wishlist`, loan fields dropped.
 - [x] Auth question settled: hand-rolled, D1, open sign-up (see Auth).
 - [x] Cloudflare resources (Dec 1): D1 `libralex-db` (id `310e53f0-e9e0-4f0e-bb24-f27df7aa6a01`, ENAM) and R2 `libralex-covers` (ENAM), both empty and unbound.
@@ -73,6 +73,20 @@ Nae is the only real user (plus her test account and Trae's unused June tester a
 2. Dry run against a **preview** D1 + R2. Verify per-table row counts against the Phase 0 baseline, and check that every uploaded cover resolves.
 3. Cutover: maintenance flag blocks writes → final Convex export (with `--include-file-storage`) → run the script (creates accounts, prints set-password links) → merge `convex-to-d1` → deploy → Nae sets her password → smoke test.
 4. **Keep the Convex deployment untouched (read-only) as the rollback for 1 week**, same as Folio. Then Nae okays deleting it and confirms the delete herself.
+
+## Progress (branch `convex-to-d1`)
+- Phase 1 (v0.63.2), Phase 2 (v0.63.3), Phase 3 (v0.63.4) and the import script (v0.63.5) are done and tested locally (wrangler dev + local D1/R2): auth, every RPC area, friends, the friend-rec inbox, Claude picks (live call), covers, MCP, and the cron guard.
+- Dry-run import of the Dec 1 backup into local D1 matched every table (books 163, users 3, friendships 1, recommendations 1, recPicks 1, dismissedBooks 67, covers 5). All 14 "library" books were unread → Wishlist. The imported account kept its books, ratings, covers, friend, cached picks and MCP token.
+
+## Cutover runbook (each remote step needs Nae's yes in that session)
+1. Stop using the app (it's the only writer). `npx convex export --prod --include-file-storage --path ~/Backups/libralex/convex-prod-final.zip`.
+2. `node scripts/convex-to-d1.mjs plan --export <that zip> --out ~/Backups/libralex/import-final`, then Nae fills the emails in `mapping.json` (blank = not imported).
+3. `node scripts/convex-to-d1.mjs build --out ~/Backups/libralex/import-final` and check the row counts against the plan.
+4. Worker secrets: `wrangler secret put ANTHROPIC_API_KEY`, `wrangler secret put CRON_SECRET` (a long random value); `GOOGLE_BOOKS_API_KEY` stays.
+5. `npx wrangler d1 migrations apply libralex-db --remote`, then `node scripts/convex-to-d1.mjs apply --out ~/Backups/libralex/import-final --target remote`.
+6. Merge `convex-to-d1` into `main`; Nae pushes (Workers Builds deploys).
+7. Nae opens her link from `links.txt`, sets a password, and runs the Done-when checks. Then delete `CLERK_SECRET_KEY` from the Worker and the `import-final` folder (it holds tokens).
+8. Leave Convex prod untouched for a week (rollback = revert the merge and push), then Nae okays deleting it.
 
 ## Done when
 - Sign-in works on `libra.adhdesigns.dev` with the new hand-rolled auth. Nae's and Trae's shelves, the friendship, recs and the MCP token are all intact. No Clerk code or secrets remain.
