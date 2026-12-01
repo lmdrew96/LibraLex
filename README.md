@@ -83,8 +83,12 @@ npx convex env set CLERK_JWT_ISSUER_DOMAIN https://enhanced-shad-4.clerk.account
 
 Open Library `cover_i` ids render covers with no rate limit (primary path). Google Books backfills covers OL lacks — keyless requests share a daily quota (HTTP 429 when exhausted), at which point those books just show a styled placeholder. Set `GOOGLE_BOOKS_API_KEY` to raise the limit; no code change needed.
 
-## Deploy (pending)
+## Deploy
 
-1. **Convex prod:** `npx convex deploy` → set `CLERK_JWT_ISSUER_DOMAIN` on the prod deployment.
-2. **Clerk:** add `libra.adhdesigns.dev` to allowed origins/redirects on the shared instance.
-3. **Vercel:** new project, add the `libra.adhdesigns.dev` domain, set env vars (Convex prod URL, Clerk keys, optional Google Books key).
+Cloudflare Workers via OpenNext (`@opennextjs/cloudflare`), deployed by Workers Builds on push to `main`. Never `wrangler deploy` from a laptop: it overwrites the Worker's dashboard config.
+
+1. **Convex prod** (`beloved-manatee-56`): `npx convex deploy`; `CLERK_JWT_ISSUER_DOMAIN` is set on the prod deployment.
+2. **Build:** `pnpm build` runs the OpenNext build (`pnpm next:build` is plain `next build`). The public prod values (Convex URL, Clerk publishable key) are defaults in `next.config.mjs`, because Workers Builds can't pass build-time env.
+3. **Worker secrets** (runtime): `CLERK_SECRET_KEY`, `GOOGLE_BOOKS_API_KEY`.
+4. **Domain:** `libra.adhdesigns.dev`, declared as a `custom_domain` route in `wrangler.jsonc`. Every route must live there.
+5. **Local Worker check:** `pnpm cf:preview` (needs a `.dev.vars` with the runtime secrets).

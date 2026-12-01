@@ -1,12 +1,14 @@
 {
   "name": "libralex",
-  "version": "0.58.0",
+  "version": "0.59.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "opennextjs-cloudflare build",
+    "next:build": "next build",
     "start": "next start",
-    "clean": "rm -rf .next",
+    "cf:preview": "pnpm build && opennextjs-cloudflare preview",
+    "clean": "rm -rf .next .open-next",
     "convex": "convex dev",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -26,13 +28,14 @@
     "convex": "^1.41.0",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.454.0",
-    "next": "16.0.10",
+    "next": "16.4.6",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "sonner": "^1.7.4",
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
     "@tailwindcss/postcss": "^4.1.9",
     "@types/node": "^22",
     "@types/react": "^19",
@@ -41,6 +44,14 @@
     "prettier": "^3.7.4",
     "tailwindcss": "^4.1.9",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.9",
+    "wrangler": "^4.169.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd",
+      "sharp"
+    ]
   }
 }

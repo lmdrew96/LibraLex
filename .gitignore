@@ -40,3 +40,8 @@ pnpm-debug.log*
 !.idea/.gitignore
 .vscode/*
 !.vscode/extensions.json
+
+# cloudflare
+.open-next/
+.wrangler/
+.dev.vars*
