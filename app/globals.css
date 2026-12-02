@@ -17,7 +17,7 @@
      accent   = plum fill            on-accent = text on plum
      brass    = page titles, wordmark, rating stars (via gold)
    Fonts: Ambery Garden (display: wordmark, headings, book titles) and
-   TimeBurner (body), self-hosted via next/font/local in app/layout.tsx.
+   Cadman (body), self-hosted via next/font/local in app/layout.tsx.
 
    Dark mode lives entirely in the `html.dark` block below: every component
    reads these --color-* tokens, so re-theming only reassigns VALUES.
@@ -49,11 +49,11 @@
 
   /* Typography — next/font variables, with graceful fallbacks */
   --font-display: var(--font-ambery-garden), Georgia, serif;
-  --font-body: var(--font-timeburner), system-ui, sans-serif;
+  --font-body: var(--font-cadman), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), "Fira Code", monospace;
 
-  /* Body sizes, one px up from Tailwind's defaults (12/14/16): TimeBurner runs
-     small and light, and most copy is text-sm. Line heights keep Tailwind's
+  /* Body sizes, one px up from Tailwind's defaults (12/14/16), set for TimeBurner
+     and kept for Cadman; most copy is text-sm. Line heights keep Tailwind's
      ratios. Headings (lg and up, Ambery Garden) are unchanged. */
   --text-xs: 0.8125rem; /* 13px */
   --text-sm: 0.9375rem; /* 15px */

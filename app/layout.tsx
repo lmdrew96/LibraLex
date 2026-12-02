@@ -15,20 +15,23 @@ const themeInitScript = `
 `
 
 // Self-hosted theme fonts (app/fonts). Ambery Garden is display-only — wordmark,
-// headings, book titles; TimeBurner is the body face (regular + bold; 500/600
-// requests resolve to the nearest file).
+// headings, book titles; Cadman is the body face (regular, bold and their
+// italics; 500/600 requests resolve to the nearest file). Cadman replaced
+// TimeBurner in v0.65.0 because TimeBurner was hard to read in long passages.
 const amberyGarden = localFont({
   src: "./fonts/AmberyGarden.ttf",
   variable: "--font-ambery-garden",
   display: "swap",
 })
 
-const timeburner = localFont({
+const cadman = localFont({
   src: [
-    { path: "./fonts/Timeburner-Regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/Timeburner-Bold.ttf", weight: "700", style: "normal" },
+    { path: "./fonts/Cadman-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/Cadman-Italic.ttf", weight: "400", style: "italic" },
+    { path: "./fonts/Cadman-Bold.ttf", weight: "700", style: "normal" },
+    { path: "./fonts/Cadman-BoldItalic.ttf", weight: "700", style: "italic" },
   ],
-  variable: "--font-timeburner",
+  variable: "--font-cadman",
   display: "swap",
 })
 
@@ -75,7 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${amberyGarden.variable} ${timeburner.variable} ${geistMono.variable}`}
+      className={`${amberyGarden.variable} ${cadman.variable} ${geistMono.variable}`}
     >
       <body className="antialiased">
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
